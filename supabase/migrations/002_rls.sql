@@ -1,0 +1,7 @@
+-- 002_rls.sql — Pemilik: PJ-2
+-- Aktifkan Row Level Security di semua tabel lalu tulis kebijakannya.
+-- Minimal:
+--   * Siswa hanya membaca data kelas yang diikutinya (lewat class_members).
+--   * Guru hanya mengubah kelas miliknya (classes.teacher_id = auth.uid()).
+--   * Siswa hanya melihat/menulis submissions dan material_progress miliknya.
+--   * Kunci jawaban questions tidak boleh terbaca siswa sebelum latihan dikumpulkan.
