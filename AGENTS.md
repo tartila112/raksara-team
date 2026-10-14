@@ -25,9 +25,15 @@ Run lint and typecheck before declaring any task done.
 
 ## Navigation & Routing
 
-- Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
-- Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
-- Docs: https://docs.expo.dev/router/introduction.md
+- Use **React Navigation** (v7) for all navigation — this is the team's decision from the project proposal. Do **not** install or use Expo Router, and do not create a `src/app/` routes folder.
+- Packages already installed: `@react-navigation/native`, `@react-navigation/native-stack`, `@react-navigation/bottom-tabs`, `react-native-screens`, `react-native-safe-area-context`. Add new navigation packages with `npx expo install`.
+- `App.js` only renders `<RootNavigator />` inside `NavigationContainer`. Navigators live in `src/navigation/`:
+  - `RootNavigator` shows `AuthStack` when logged out; when logged in it reads `profiles.role` and shows `SiswaTabs` (student) or `GuruTabs` (teacher).
+  - Screen names are defined once in `src/navigation/routes.js` — import them instead of typing string literals.
+- Screens live in `src/screens/<module>/` (`auth`, `kelas`, `materi`, `tugas`, `administrasi`, `progres`). Shared UI goes in `src/components/`, theme in `src/theme/`, Supabase client in `src/lib/supabase.js`, query functions in `src/services/`.
+- Inside screens use the `navigation` prop or `useNavigation()` / `useRoute()` from `@react-navigation/native`; read params from `route.params`.
+- Changes to `App.js` or `src/navigation/` belong to the navigation owner (PJ-1) — keep other modules' changes inside their own `src/screens/<module>/` folder.
+- Docs: https://reactnavigation.org/docs/getting-started
 
 ## Building with EAS
 
