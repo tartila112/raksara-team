@@ -1,0 +1,3 @@
+-- seed.sql — Pemilik: PJ-2
+-- Data contoh untuk pengujian: 1 guru, 3 siswa, 1 kelas, beberapa materi, tugas, dan soal latihan.
+-- Akun dibuat lewat Authentication → Users di dashboard, lalu isi profiles dengan id yang sama.
