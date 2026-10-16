@@ -1,0 +1,20 @@
+-- 001_init_schema.sql — Pemilik: PJ-2
+-- 12 tabel: 11 tabel dari proposal (Tabel 2.2 & 2.3) + questions (soal pilihan ganda).
+-- Aturan:
+--   * FK pakai ON DELETE CASCADE, kecuali assignments.material_id → ON DELETE SET NULL.
+--   * Unique gabungan di tabel penghubung: class_members, material_progress, submissions, attendance_records.
+--   * Perubahan skema berikutnya = file baru (004_..., 005_...), jangan edit file yang sudah dijalankan.
+--
+-- TODO PJ-2: tulis CREATE TABLE untuk tabel berikut sesuai urutan dependensi.
+--   1. profiles            (id → auth.users, role 'siswa' | 'guru')
+--   2. classes             (teacher_id → profiles, kode kelas unik)
+--   3. class_members       (class_id, student_id, joined_at)
+--   4. materials           (class_id, tipe gambar/video/modul, file_url, urutan)
+--   5. material_progress   (material_id, student_id, is_completed, completed_at)
+--   6. assignments         (class_id, material_id NULL, tipe tugas/latihan, deadline, nilai_maks)
+--   7. questions           (assignment_id, teks soal, pilihan jsonb, kunci jawaban, urutan)
+--   8. submissions         (assignment_id, student_id, file_url, jawaban jsonb, nilai, umpan_balik)
+--   9. schedules           (class_id, hari, jam_mulai, jam_selesai)
+--  10. announcements       (class_id, author_id, judul, isi)
+--  11. attendance_sessions (class_id, tanggal, pertemuan_ke, topik)
+--  12. attendance_records  (session_id, student_id, status hadir/izin/sakit/alpa, catatan)

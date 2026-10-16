@@ -1,0 +1,4 @@
+-- 003_storage.sql — Pemilik: PJ-2
+-- Bucket Storage dan kebijakannya:
+--   * materials   → guru pemilik kelas mengunggah, anggota kelas membaca.
+--   * submissions → siswa mengunggah jawabannya sendiri, guru kelas membaca.

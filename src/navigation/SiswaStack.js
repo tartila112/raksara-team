@@ -1,0 +1,55 @@
+// Navigasi siswa: 4 tab utama + layar detail di atasnya. Pemilik: PJ-1.
+// PJ modul lain cukup mengubah isi layar; layar baru didaftarkan di sini lewat PR kecil.
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import JadwalScreen from '../screens/administrasi/JadwalScreen';
+import PengumumanScreen from '../screens/administrasi/PengumumanScreen';
+import ProfilScreen from '../screens/auth/ProfilScreen';
+import BerhasilDisimpanScreen from '../screens/common/BerhasilDisimpanScreen';
+import GabungKelasScreen from '../screens/kelas/GabungKelasScreen';
+import DaftarMateriScreen from '../screens/materi/DaftarMateriScreen';
+import DetailMateriScreen from '../screens/materi/DetailMateriScreen';
+import VideoMateriScreen from '../screens/materi/VideoMateriScreen';
+import DashboardSiswaScreen from '../screens/progres/DashboardSiswaScreen';
+import ProgresScreen from '../screens/progres/ProgresScreen';
+import DaftarTugasScreen from '../screens/tugas/DaftarTugasScreen';
+import DetailNilaiTugasScreen from '../screens/tugas/DetailNilaiTugasScreen';
+import DetailTugasScreen from '../screens/tugas/DetailTugasScreen';
+import HasilLatihanScreen from '../screens/tugas/HasilLatihanScreen';
+import LatihanSoalScreen from '../screens/tugas/LatihanSoalScreen';
+import TugasTerkumpulScreen from '../screens/tugas/TugasTerkumpulScreen';
+import { ROUTES } from './routes';
+
+const Tab = createBottomTabNavigator();
+const Stack = createNativeStackNavigator();
+
+function SiswaTabs() {
+  return (
+    <Tab.Navigator>
+      <Tab.Screen name={ROUTES.DASHBOARD_SISWA} component={DashboardSiswaScreen} options={{ title: 'Beranda' }} />
+      <Tab.Screen name={ROUTES.DAFTAR_MATERI} component={DaftarMateriScreen} options={{ title: 'Materi' }} />
+      <Tab.Screen name={ROUTES.DAFTAR_TUGAS} component={DaftarTugasScreen} options={{ title: 'Tugas' }} />
+      <Tab.Screen name={ROUTES.PROGRES} component={ProgresScreen} options={{ title: 'Progres' }} />
+    </Tab.Navigator>
+  );
+}
+
+export default function SiswaStack() {
+  return (
+    <Stack.Navigator>
+      <Stack.Screen name={ROUTES.SISWA_TABS} component={SiswaTabs} options={{ headerShown: false }} />
+      <Stack.Screen name={ROUTES.DETAIL_MATERI} component={DetailMateriScreen} options={{ title: 'Detail Materi' }} />
+      <Stack.Screen name={ROUTES.VIDEO_MATERI} component={VideoMateriScreen} options={{ title: 'Video Materi' }} />
+      <Stack.Screen name={ROUTES.LATIHAN_SOAL} component={LatihanSoalScreen} options={{ title: 'Latihan Soal' }} />
+      <Stack.Screen name={ROUTES.HASIL_LATIHAN} component={HasilLatihanScreen} options={{ title: 'Hasil Latihan' }} />
+      <Stack.Screen name={ROUTES.DETAIL_TUGAS} component={DetailTugasScreen} options={{ title: 'Detail Tugas' }} />
+      <Stack.Screen name={ROUTES.TUGAS_TERKUMPUL} component={TugasTerkumpulScreen} options={{ title: 'Tugas Terkumpul' }} />
+      <Stack.Screen name={ROUTES.DETAIL_NILAI_TUGAS} component={DetailNilaiTugasScreen} options={{ title: 'Detail Nilai' }} />
+      <Stack.Screen name={ROUTES.GABUNG_KELAS} component={GabungKelasScreen} options={{ title: 'Gabung Kelas' }} />
+      <Stack.Screen name={ROUTES.JADWAL} component={JadwalScreen} options={{ title: 'Jadwal' }} />
+      <Stack.Screen name={ROUTES.PENGUMUMAN} component={PengumumanScreen} options={{ title: 'Pengumuman' }} />
+      <Stack.Screen name={ROUTES.PROFIL} component={ProfilScreen} options={{ title: 'Profil' }} />
+      <Stack.Screen name={ROUTES.BERHASIL_DISIMPAN} component={BerhasilDisimpanScreen} options={{ title: 'Berhasil' }} />
+    </Stack.Navigator>
+  );
+}
