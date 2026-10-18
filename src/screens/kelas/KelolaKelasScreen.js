@@ -10,6 +10,7 @@ export default function KelolaKelasScreen() {
       owner="PJ-1"
       description="Guru membuat kelas, melihat kode kelas, dan daftar kelasnya."
       links={[
+        { label: 'Buat Kelas', route: ROUTES.BUAT_KELAS },
         { label: 'Anggota Kelas', route: ROUTES.ANGGOTA_KELAS },
       ]}
     />

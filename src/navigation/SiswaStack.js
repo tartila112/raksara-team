@@ -6,6 +6,7 @@ import JadwalScreen from '../screens/administrasi/JadwalScreen';
 import PengumumanScreen from '../screens/administrasi/PengumumanScreen';
 import ProfilScreen from '../screens/auth/ProfilScreen';
 import BerhasilDisimpanScreen from '../screens/common/BerhasilDisimpanScreen';
+import BerhasilBergabungScreen from '../screens/kelas/BerhasilBergabungScreen';
 import GabungKelasScreen from '../screens/kelas/GabungKelasScreen';
 import DaftarMateriScreen from '../screens/materi/DaftarMateriScreen';
 import DetailMateriScreen from '../screens/materi/DetailMateriScreen';
@@ -34,9 +35,9 @@ function SiswaTabs() {
   );
 }
 
-export default function SiswaStack() {
+export default function SiswaStack({ initialRouteName = ROUTES.SISWA_TABS }) {
   return (
-    <Stack.Navigator>
+    <Stack.Navigator initialRouteName={initialRouteName}>
       <Stack.Screen name={ROUTES.SISWA_TABS} component={SiswaTabs} options={{ headerShown: false }} />
       <Stack.Screen name={ROUTES.DETAIL_MATERI} component={DetailMateriScreen} options={{ title: 'Detail Materi' }} />
       <Stack.Screen name={ROUTES.VIDEO_MATERI} component={VideoMateriScreen} options={{ title: 'Video Materi' }} />
@@ -45,7 +46,12 @@ export default function SiswaStack() {
       <Stack.Screen name={ROUTES.DETAIL_TUGAS} component={DetailTugasScreen} options={{ title: 'Detail Tugas' }} />
       <Stack.Screen name={ROUTES.TUGAS_TERKUMPUL} component={TugasTerkumpulScreen} options={{ title: 'Tugas Terkumpul' }} />
       <Stack.Screen name={ROUTES.DETAIL_NILAI_TUGAS} component={DetailNilaiTugasScreen} options={{ title: 'Detail Nilai' }} />
-      <Stack.Screen name={ROUTES.GABUNG_KELAS} component={GabungKelasScreen} options={{ title: 'Gabung Kelas' }} />
+      <Stack.Screen name={ROUTES.GABUNG_KELAS} component={GabungKelasScreen} options={{ headerShown: false }} />
+      <Stack.Screen
+        name={ROUTES.BERHASIL_BERGABUNG}
+        component={BerhasilBergabungScreen}
+        options={{ headerShown: false }}
+      />
       <Stack.Screen name={ROUTES.JADWAL} component={JadwalScreen} options={{ title: 'Jadwal' }} />
       <Stack.Screen name={ROUTES.PENGUMUMAN} component={PengumumanScreen} options={{ title: 'Pengumuman' }} />
       <Stack.Screen name={ROUTES.PROFIL} component={ProfilScreen} options={{ title: 'Profil' }} />

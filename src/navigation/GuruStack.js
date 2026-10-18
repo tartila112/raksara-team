@@ -10,6 +10,8 @@ import PresensiScreen from '../screens/administrasi/PresensiScreen';
 import ProfilScreen from '../screens/auth/ProfilScreen';
 import BerhasilDisimpanScreen from '../screens/common/BerhasilDisimpanScreen';
 import AnggotaKelasScreen from '../screens/kelas/AnggotaKelasScreen';
+import BuatKelasScreen from '../screens/kelas/BuatKelasScreen';
+import KelasBerhasilDibuatScreen from '../screens/kelas/KelasBerhasilDibuatScreen';
 import KelolaKelasScreen from '../screens/kelas/KelolaKelasScreen';
 import DetailMateriScreen from '../screens/materi/DetailMateriScreen';
 import KelolaMateriScreen from '../screens/materi/KelolaMateriScreen';
@@ -41,10 +43,16 @@ function GuruTabs() {
   );
 }
 
-export default function GuruStack() {
+export default function GuruStack({ initialRouteName = ROUTES.GURU_TABS }) {
   return (
-    <Stack.Navigator>
+    <Stack.Navigator initialRouteName={initialRouteName}>
       <Stack.Screen name={ROUTES.GURU_TABS} component={GuruTabs} options={{ headerShown: false }} />
+      <Stack.Screen name={ROUTES.BUAT_KELAS} component={BuatKelasScreen} options={{ headerShown: false }} />
+      <Stack.Screen
+        name={ROUTES.KELAS_BERHASIL_DIBUAT}
+        component={KelasBerhasilDibuatScreen}
+        options={{ headerShown: false }}
+      />
       <Stack.Screen name={ROUTES.ANGGOTA_KELAS} component={AnggotaKelasScreen} options={{ title: 'Anggota Kelas' }} />
       <Stack.Screen name={ROUTES.TAMBAH_MATERI} component={TambahMateriScreen} options={{ title: 'Tambah Materi' }} />
       <Stack.Screen name={ROUTES.DETAIL_MATERI} component={DetailMateriScreen} options={{ title: 'Detail Materi' }} />
