@@ -1,17 +1,7 @@
-// Daftar Guru — Tabel 2.1 no. 4 — membuat akun guru (nama, NIP, email, kata sandi).
-// Pemilik: PJ-1. Ganti PlaceholderScreen dengan tampilan sesuai Figma.
-import { PlaceholderScreen } from '../../components';
-import { ROUTES } from '../../navigation/routes';
+// Daftar Guru — Tabel 2.1 no. 4 — membuat akun guru (nama, NIP, email, nomor HP, kata sandi).
+// Pemilik: PJ-1. Tampilan & logika ada di DaftarForm.
+import DaftarForm from './DaftarForm';
 
-export default function DaftarGuruScreen() {
-  return (
-    <PlaceholderScreen
-      title="Daftar Guru"
-      owner="PJ-1"
-      description="Tabel 2.1 no. 4 — membuat akun guru (nama, NIP, email, kata sandi)."
-      links={[
-        { label: 'Pendaftaran Berhasil', route: ROUTES.PENDAFTARAN_BERHASIL },
-      ]}
-    />
-  );
+export default function DaftarGuruScreen({ navigation }) {
+  return <DaftarForm role="guru" navigation={navigation} />;
 }

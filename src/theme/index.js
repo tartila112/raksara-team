@@ -12,6 +12,16 @@ export const colors = {
   success: '#2E9E6A',
   warning: '#F2A93B',
   danger: '#E5484D',
+
+  // Dari mockup Figma layar autentikasi & onboarding kelas.
+  primaryDark: '#3A2D86', // judul ungu, teks tautan
+  lavender: '#E9E3F8', // kotak info ungu muda
+  lavenderBorder: '#D9D3F2', // garis input & kartu ungu
+  mint: '#E3F3E9', // kartu sukses / Saya Siswa
+  mintBorder: '#C9E6D3',
+  successDark: '#2E6B4F', // teks & centang hijau
+  cream: '#FDF0C2', // kotak info kuning / Saya Guru
+  creamBorder: '#F2DC8F',
 };
 
 export const spacing = {

@@ -11,7 +11,7 @@ export default function ProfilScreen() {
   return (
     <View style={styles.container}>
       <ScreenHeader title="Profil" subtitle="Penanggung jawab: PJ-1" />
-      <Text style={styles.text}>Nama: {profile?.nama_lengkap ?? '-'}</Text>
+      <Text style={styles.text}>Nama: {profile?.full_name ?? '-'}</Text>
       <Text style={styles.text}>
         Peran: {role ?? '-'}
         {isPreview ? ' (pratinjau)' : ''}
