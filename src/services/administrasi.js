@@ -1,7 +1,7 @@
 // Query Supabase untuk modul administrasi. Pemilik: PJ-1 (Annisa).
 // Tabel: attendance_sessions, attendance_records, schedules, announcements.
 // Layar hanya memanggil fungsi dari file ini, tidak memanggil supabase langsung.
-import { requireSupabase } from '../lib/supabase';
+import { getCurrentUserId, requireSupabase } from '../lib/supabase';
 
 // =====================================================================
 // Presensi
@@ -253,5 +253,51 @@ export async function updateSchedule(scheduleId, { dayOfWeek, startTime, endTime
 
 export async function deleteSchedule(scheduleId) {
   const { error } = await requireSupabase().from('schedules').delete().eq('id', scheduleId);
+  if (error) throw error;
+}
+
+// =====================================================================
+// Pengumuman
+// =====================================================================
+
+// ISO timestamp → '20 Okt 2026, 23.08' (zona waktu HP).
+export function formatDateTime(isoString) {
+  const date = new Date(isoString);
+  const day = date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+  const time = `${String(date.getHours()).padStart(2, '0')}.${String(date.getMinutes()).padStart(2, '0')}`;
+  return `${day}, ${time}`;
+}
+
+const ANNOUNCEMENT_FIELDS = '*, class:classes(id, name, subject), author:profiles(id, full_name)';
+
+// Pengumuman dari semua kelas yang boleh dilihat pengguna, terbaru di atas.
+// RLS yang menyaring: siswa → kelas yang diikuti, guru → kelas yang diajar.
+// classId opsional untuk menampilkan satu kelas saja.
+export async function getAnnouncements({ classId, limit } = {}) {
+  let query = requireSupabase()
+    .from('announcements')
+    .select(ANNOUNCEMENT_FIELDS)
+    .order('created_at', { ascending: false });
+  if (classId) query = query.eq('class_id', classId);
+  if (limit) query = query.limit(limit);
+  const { data, error } = await query;
+  if (error) throw error;
+  return data;
+}
+
+// Guru: kirim pengumuman ke satu kelas atas nama dirinya.
+export async function createAnnouncement({ classId, title, content }) {
+  const authorId = await getCurrentUserId();
+  const { data, error } = await requireSupabase()
+    .from('announcements')
+    .insert({ class_id: classId, author_id: authorId, title: title.trim(), content: content.trim() })
+    .select(ANNOUNCEMENT_FIELDS)
+    .single();
+  if (error) throw error;
+  return data;
+}
+
+export async function deleteAnnouncement(announcementId) {
+  const { error } = await requireSupabase().from('announcements').delete().eq('id', announcementId);
   if (error) throw error;
 }
