@@ -154,3 +154,104 @@ export async function getStudentAttendance(classId, studentId) {
     counts: countAttendance(history.filter((item) => item.status)),
   };
 }
+
+// =====================================================================
+// Jadwal
+// =====================================================================
+
+// day_of_week di database: 1 = Senin ... 7 = Minggu.
+export const DAYS = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+
+export function dayName(dayOfWeek) {
+  return DAYS[dayOfWeek - 1] ?? '-';
+}
+
+// Hari ini dalam format database. Di JavaScript getDay(): 0 = Minggu, 1 = Senin.
+export function todayDayOfWeek(now = new Date()) {
+  return now.getDay() === 0 ? 7 : now.getDay();
+}
+
+// '07:30:00' (format kolom time) → '07.30'
+export function formatTime(time) {
+  return time ? time.slice(0, 5).replace(':', '.') : '';
+}
+
+// Input guru '7.30' / '07:30' → '07:30'. Mengembalikan null jika bukan jam yang valid.
+export function parseTimeInput(text) {
+  const match = text.trim().match(/^(\d{1,2})[.:](\d{2})$/);
+  if (!match) return null;
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  if (hours > 23 || minutes > 59) return null;
+  return `${String(hours).padStart(2, '0')}:${match[2]}`;
+}
+
+const SCHEDULE_FIELDS = '*, class:classes(id, name, subject, teacher:profiles(full_name))';
+
+function scheduleError(error) {
+  // 23514 = melanggar CHECK (end_time > start_time) di database.
+  if (error.code === '23514') return new Error('Jam selesai harus setelah jam mulai.');
+  return error;
+}
+
+// Semua jadwal yang boleh dilihat pengguna, urut hari lalu jam.
+// RLS yang menyaring: siswa → kelas yang diikuti, guru → kelas yang diajar.
+export async function getMySchedules() {
+  const { data, error } = await requireSupabase()
+    .from('schedules')
+    .select(SCHEDULE_FIELDS)
+    .order('day_of_week')
+    .order('start_time');
+  if (error) throw error;
+  return data;
+}
+
+// Guru: jadwal satu kelas, urut hari lalu jam.
+export async function getClassSchedules(classId) {
+  const { data, error } = await requireSupabase()
+    .from('schedules')
+    .select('*')
+    .eq('class_id', classId)
+    .order('day_of_week')
+    .order('start_time');
+  if (error) throw error;
+  return data;
+}
+
+// startTime & endTime dalam format 'HH:MM' (pakai parseTimeInput dulu).
+export async function createSchedule({ classId, dayOfWeek, startTime, endTime, room }) {
+  const { data, error } = await requireSupabase()
+    .from('schedules')
+    .insert({
+      class_id: classId,
+      day_of_week: dayOfWeek,
+      start_time: startTime,
+      end_time: endTime,
+      room: room?.trim() || null,
+    })
+    .select()
+    .single();
+  if (error) throw scheduleError(error);
+  return data;
+}
+
+export async function updateSchedule(scheduleId, { dayOfWeek, startTime, endTime, room }) {
+  const { data, error } = await requireSupabase()
+    .from('schedules')
+    .update({
+      day_of_week: dayOfWeek,
+      start_time: startTime,
+      end_time: endTime,
+      room: room?.trim() || null,
+    })
+    .eq('id', scheduleId)
+    .select()
+    .single();
+  if (error) throw scheduleError(error);
+  return data;
+}
+
+export async function deleteSchedule(scheduleId) {
+  const { error } = await requireSupabase().from('schedules').delete().eq('id', scheduleId);
+  if (error) throw error;
+}
