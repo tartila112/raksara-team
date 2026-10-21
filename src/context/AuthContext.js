@@ -1,5 +1,5 @@
 // Menyimpan sesi login dan profil (termasuk role siswa/guru). Pemilik: PJ-1.
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 
 const AuthContext = createContext(null);
@@ -58,6 +58,14 @@ export function AuthProvider({ children }) {
     };
   }, [userId]);
 
+  // Muat ulang profil dari database, mis. setelah pengguna mengubah data diri di layar Profil.
+  const refreshProfile = useCallback(async () => {
+    if (!supabase || !userId) return;
+    const { data, error } = await supabase.from('profiles').select('*').eq('id', userId).single();
+    if (error) throw error;
+    setProfile(data);
+  }, [userId]);
+
   const value = {
     session,
     profile,
@@ -67,6 +75,7 @@ export function AuthProvider({ children }) {
     startPreview: __DEV__ ? setPreviewRole : () => {},
     holdAuthStack,
     setHoldAuthStack,
+    refreshProfile,
     signOut: async () => {
       setPreviewRole(null);
       await supabase?.auth.signOut();

@@ -80,3 +80,43 @@ export async function needsClassOnboarding(role) {
   if (error) throw error;
   return count === 0;
 }
+
+// Guru: kelas yang dibuatnya + jumlah siswa (memberCount), terbaru di atas. Dipakai Kelola Kelas.
+export async function getTeachingClassesWithCounts() {
+  const teacherId = await getCurrentUserId();
+  const { data, error } = await requireSupabase()
+    .from('classes')
+    .select('*, members:class_members(count)')
+    .eq('teacher_id', teacherId)
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  return data.map(({ members, ...kelas }) => ({ ...kelas, memberCount: members[0]?.count ?? 0 }));
+}
+
+// Anggota satu kelas, urut nama. Hasil: [{ id, joined_at, student: { id, full_name, nis, ... } }].
+export async function getClassMembers(classId) {
+  const { data, error } = await requireSupabase()
+    .from('class_members')
+    .select('id, joined_at, student:profiles(id, full_name, nis, class_name, phone, avatar_url)')
+    .eq('class_id', classId);
+  if (error) throw error;
+  return data
+    .filter((row) => row.student)
+    .sort((a, b) => a.student.full_name.localeCompare(b.student.full_name, 'id'));
+}
+
+// Guru: keluarkan siswa dari kelas. Catatan presensi & nilainya tetap tersimpan di database.
+export async function removeClassMember(classId, studentId) {
+  const { error } = await requireSupabase()
+    .from('class_members')
+    .delete()
+    .eq('class_id', classId)
+    .eq('student_id', studentId);
+  if (error) throw error;
+}
+
+// Guru: hapus kelas. Materi, tugas, jadwal, pengumuman, dan presensinya ikut terhapus (ON DELETE CASCADE).
+export async function deleteClass(classId) {
+  const { error } = await requireSupabase().from('classes').delete().eq('id', classId);
+  if (error) throw error;
+}
