@@ -47,13 +47,13 @@ export default function SiswaStack({ initialRouteName = ROUTES.SISWA_TABS, after
         initialParams={{ nextRoute: afterLoginRoute }}
         options={{ headerShown: false, gestureEnabled: false }}
       />
-      <Stack.Screen name={ROUTES.DETAIL_MATERI} component={DetailMateriScreen} options={{ title: 'Detail Materi' }} />
-      <Stack.Screen name={ROUTES.VIDEO_MATERI} component={VideoMateriScreen} options={{ title: 'Video Materi' }} />
-      <Stack.Screen name={ROUTES.LATIHAN_SOAL} component={LatihanSoalScreen} options={{ title: 'Latihan Soal' }} />
-      <Stack.Screen name={ROUTES.HASIL_LATIHAN} component={HasilLatihanScreen} options={{ title: 'Hasil Latihan' }} />
-      <Stack.Screen name={ROUTES.DETAIL_TUGAS} component={DetailTugasScreen} options={{ title: 'Detail Tugas' }} />
-      <Stack.Screen name={ROUTES.TUGAS_TERKUMPUL} component={TugasTerkumpulScreen} options={{ title: 'Tugas Terkumpul' }} />
-      <Stack.Screen name={ROUTES.DETAIL_NILAI_TUGAS} component={DetailNilaiTugasScreen} options={{ title: 'Detail Nilai' }} />
+      <Stack.Screen name={ROUTES.DETAIL_MATERI} component={DetailMateriScreen} options={{ headerShown: false }} />
+      <Stack.Screen name={ROUTES.VIDEO_MATERI} component={VideoMateriScreen} options={{ headerShown: false }} />
+      <Stack.Screen name={ROUTES.LATIHAN_SOAL} component={LatihanSoalScreen} options={{ headerShown: false }} />
+      <Stack.Screen name={ROUTES.HASIL_LATIHAN} component={HasilLatihanScreen} options={{ headerShown: false }} />
+      <Stack.Screen name={ROUTES.DETAIL_TUGAS} component={DetailTugasScreen} options={{ headerShown: false }} />
+      <Stack.Screen name={ROUTES.TUGAS_TERKUMPUL} component={TugasTerkumpulScreen} options={{ headerShown: false }} />
+      <Stack.Screen name={ROUTES.DETAIL_NILAI_TUGAS} component={DetailNilaiTugasScreen} options={{ headerShown: false }} />
       <Stack.Screen name={ROUTES.GABUNG_KELAS} component={GabungKelasScreen} options={{ headerShown: false }} />
       <Stack.Screen
         name={ROUTES.BERHASIL_BERGABUNG}

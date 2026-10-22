@@ -22,6 +22,15 @@ export const colors = {
   successDark: '#2E6B4F', // teks & centang hijau
   cream: '#FDF0C2', // kotak info kuning / Saya Guru
   creamBorder: '#F2DC8F',
+
+  // Dari mockup Figma modul materi & tugas.
+  rose: '#FCE8EF', // kartu feedback guru
+  roseBorder: '#F3CCDA',
+  sky: '#E4EEFC', // pil tenggat / waktu kumpul, info biru
+  skyText: '#2F4A7A',
+  periwinkle: '#D3DFF5', // kartu soal latihan, diagram materi
+  violet: '#7B5CD6', // garis aksen, progres, pilihan jawaban terpilih
+  violetSoft: '#E2D9F6', // pilihan jawaban terpilih
 };
 
 export const spacing = {

@@ -3,6 +3,7 @@
 import 'react-native-url-polyfill/auto';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient } from '@supabase/supabase-js';
+import { File } from 'expo-file-system';
 
 const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const supabaseKey = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -41,12 +42,17 @@ export async function getCurrentUserId() {
   return userId;
 }
 
-// Unggah file dari picker (expo-document-picker / expo-image-picker) ke Storage.
-// file: { uri, name | fileName, mimeType }. Mengembalikan path di dalam bucket.
+// Batas ukuran per file, sama dengan file_size_limit bucket di 003_storage.sql.
+export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
+
+// Unggah file dari picker (expo-document-picker) ke Storage.
+// file: { uri, name | fileName, mimeType, size? }. Mengembalikan path di dalam bucket.
 export async function uploadFile(bucket, folder, file) {
+  if (file.size && file.size > MAX_UPLOAD_BYTES) throw new Error('Ukuran berkas maksimal 50 MB.');
   const name = (file.name ?? file.fileName ?? file.uri.split('/').pop()).replace(/[^\w.-]+/g, '_');
   const path = `${folder}/${Date.now()}-${name}`;
-  const body = await (await fetch(file.uri)).arrayBuffer();
+  // File (expo-file-system) membaca berkas lokal hasil picker dengan andal di Android & iOS.
+  const body = await new File(file.uri).arrayBuffer();
 
   const { error } = await requireSupabase()
     .storage.from(bucket)

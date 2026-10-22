@@ -63,10 +63,10 @@ export default function GuruStack({ initialRouteName = ROUTES.GURU_TABS, afterLo
       />
       <Stack.Screen name={ROUTES.ANGGOTA_KELAS} component={AnggotaKelasScreen} options={{ title: 'Anggota Kelas' }} />
       <Stack.Screen name={ROUTES.TAMBAH_MATERI} component={TambahMateriScreen} options={{ title: 'Tambah Materi' }} />
-      <Stack.Screen name={ROUTES.DETAIL_MATERI} component={DetailMateriScreen} options={{ title: 'Detail Materi' }} />
-      <Stack.Screen name={ROUTES.VIDEO_MATERI} component={VideoMateriScreen} options={{ title: 'Video Materi' }} />
-      <Stack.Screen name={ROUTES.LATIHAN_SOAL} component={LatihanSoalScreen} options={{ title: 'Pratinjau Soal' }} />
-      <Stack.Screen name={ROUTES.HASIL_LATIHAN} component={HasilLatihanScreen} options={{ title: 'Hasil Latihan' }} />
+      <Stack.Screen name={ROUTES.DETAIL_MATERI} component={DetailMateriScreen} options={{ headerShown: false }} />
+      <Stack.Screen name={ROUTES.VIDEO_MATERI} component={VideoMateriScreen} options={{ headerShown: false }} />
+      <Stack.Screen name={ROUTES.LATIHAN_SOAL} component={LatihanSoalScreen} options={{ headerShown: false }} />
+      <Stack.Screen name={ROUTES.HASIL_LATIHAN} component={HasilLatihanScreen} options={{ headerShown: false }} />
       <Stack.Screen name={ROUTES.BUAT_TUGAS} component={BuatTugasScreen} options={{ title: 'Buat Tugas' }} />
       <Stack.Screen name={ROUTES.TAMBAH_SOAL} component={TambahSoalScreen} options={{ title: 'Tambah Soal' }} />
       <Stack.Screen name={ROUTES.DAFTAR_PENGUMPULAN} component={DaftarPengumpulanScreen} options={{ title: 'Pengumpulan' }} />
