@@ -4,6 +4,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import JadwalScreen from '../screens/administrasi/JadwalScreen';
 import PengumumanScreen from '../screens/administrasi/PengumumanScreen';
+import LoginBerhasilScreen from '../screens/auth/LoginBerhasilScreen';
 import ProfilScreen from '../screens/auth/ProfilScreen';
 import BerhasilDisimpanScreen from '../screens/common/BerhasilDisimpanScreen';
 import BerhasilBergabungScreen from '../screens/kelas/BerhasilBergabungScreen';
@@ -35,10 +36,17 @@ function SiswaTabs() {
   );
 }
 
-export default function SiswaStack({ initialRouteName = ROUTES.SISWA_TABS }) {
+// afterLoginRoute: tujuan tombol di Login Berhasil (dashboard, atau onboarding kelas).
+export default function SiswaStack({ initialRouteName = ROUTES.SISWA_TABS, afterLoginRoute = ROUTES.SISWA_TABS }) {
   return (
     <Stack.Navigator initialRouteName={initialRouteName}>
       <Stack.Screen name={ROUTES.SISWA_TABS} component={SiswaTabs} options={{ headerShown: false }} />
+      <Stack.Screen
+        name={ROUTES.LOGIN_BERHASIL}
+        component={LoginBerhasilScreen}
+        initialParams={{ nextRoute: afterLoginRoute }}
+        options={{ headerShown: false, gestureEnabled: false }}
+      />
       <Stack.Screen name={ROUTES.DETAIL_MATERI} component={DetailMateriScreen} options={{ title: 'Detail Materi' }} />
       <Stack.Screen name={ROUTES.VIDEO_MATERI} component={VideoMateriScreen} options={{ title: 'Video Materi' }} />
       <Stack.Screen name={ROUTES.LATIHAN_SOAL} component={LatihanSoalScreen} options={{ title: 'Latihan Soal' }} />

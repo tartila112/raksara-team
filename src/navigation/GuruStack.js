@@ -7,6 +7,7 @@ import DetailPresensiSiswaScreen from '../screens/administrasi/DetailPresensiSis
 import KelolaJadwalScreen from '../screens/administrasi/KelolaJadwalScreen';
 import PengumumanScreen from '../screens/administrasi/PengumumanScreen';
 import PresensiScreen from '../screens/administrasi/PresensiScreen';
+import LoginBerhasilScreen from '../screens/auth/LoginBerhasilScreen';
 import ProfilScreen from '../screens/auth/ProfilScreen';
 import BerhasilDisimpanScreen from '../screens/common/BerhasilDisimpanScreen';
 import AnggotaKelasScreen from '../screens/kelas/AnggotaKelasScreen';
@@ -43,10 +44,17 @@ function GuruTabs() {
   );
 }
 
-export default function GuruStack({ initialRouteName = ROUTES.GURU_TABS }) {
+// afterLoginRoute: tujuan tombol di Login Berhasil (dashboard, atau onboarding kelas).
+export default function GuruStack({ initialRouteName = ROUTES.GURU_TABS, afterLoginRoute = ROUTES.GURU_TABS }) {
   return (
     <Stack.Navigator initialRouteName={initialRouteName}>
       <Stack.Screen name={ROUTES.GURU_TABS} component={GuruTabs} options={{ headerShown: false }} />
+      <Stack.Screen
+        name={ROUTES.LOGIN_BERHASIL}
+        component={LoginBerhasilScreen}
+        initialParams={{ nextRoute: afterLoginRoute }}
+        options={{ headerShown: false, gestureEnabled: false }}
+      />
       <Stack.Screen name={ROUTES.BUAT_KELAS} component={BuatKelasScreen} options={{ headerShown: false }} />
       <Stack.Screen
         name={ROUTES.KELAS_BERHASIL_DIBUAT}

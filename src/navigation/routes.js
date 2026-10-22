@@ -12,6 +12,7 @@ export const ROUTES = {
   DAFTAR_SISWA: 'DaftarSiswa',
   DAFTAR_GURU: 'DaftarGuru',
   PENDAFTARAN_BERHASIL: 'PendaftaranBerhasil',
+  LOGIN_BERHASIL: 'LoginBerhasil',
   PROFIL: 'Profil',
   GABUNG_KELAS: 'GabungKelas',
   BERHASIL_BERGABUNG: 'BerhasilBergabung',
