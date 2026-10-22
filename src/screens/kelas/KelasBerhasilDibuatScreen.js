@@ -1,14 +1,15 @@
 // Kelas Berhasil Dibuat — Menampilkan kode kelas untuk dibagikan ke siswa (langkah 2 dari 2).
 // Pemilik: PJ-1.
 // route.params: { kelas } — baris classes hasil createClass().
-import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { Button, InfoBox, Screen, StepHeader } from '../../components';
 import { ROUTES } from '../../navigation/routes';
 import { colors, fontSize, radius, spacing } from '../../theme';
 
 export default function KelasBerhasilDibuatScreen({ navigation, route }) {
   const { kelas } = route.params;
-  const shareMessage = `Gabung ke kelas ${kelas.name} di RAKSARA dengan kode: ${kelas.class_code}`;
+  // academic_year tersimpan '2026/2027 · Ganjil'; mockup hanya menampilkan tahunnya.
+  const year = kelas.academic_year?.split(' · ')[0];
 
   return (
     <Screen>
@@ -22,21 +23,16 @@ export default function KelasBerhasilDibuatScreen({ navigation, route }) {
           <Text style={styles.eyebrow}>✓ KELAS BERHASIL DIBUAT</Text>
           <Text style={styles.className}>{kelas.name}</Text>
           <Text style={styles.meta}>
-            {[kelas.subject, kelas.academic_year && `Tahun ajaran ${kelas.academic_year}`].filter(Boolean).join(' · ')}
+            {[kelas.subject, year && `Tahun ajaran ${year}`].filter(Boolean).join(' · ')}
           </Text>
 
           <Text style={styles.codeLabel}>KODE KELAS</Text>
-          <Pressable
-            style={styles.codeBox}
-            onPress={() => Share.share({ message: shareMessage }).catch(() => {})}
-            accessibilityRole="button"
-            accessibilityLabel={`Bagikan kode kelas ${kelas.class_code}`}
-          >
+          {/* selectable: tekan lama untuk menyalin kode */}
+          <View style={styles.codeBox}>
             <Text style={styles.code} selectable>
               {kelas.class_code}
             </Text>
-          </Pressable>
-          <Text style={styles.shareHint}>Ketuk kode untuk membagikan</Text>
+          </View>
         </View>
       </View>
 
@@ -70,7 +66,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
   },
   band: { height: 10, backgroundColor: colors.primaryDark },
-  cardBody: { padding: spacing.md },
+  cardBody: { padding: spacing.md, paddingBottom: spacing.lg },
   eyebrow: { fontSize: fontSize.caption - 1, fontWeight: '700', color: colors.successDark },
   className: { fontSize: fontSize.title + 2, fontWeight: '700', color: colors.text, marginTop: spacing.md },
   meta: { fontSize: fontSize.body, color: colors.textMuted, marginTop: spacing.xs },
@@ -83,7 +79,6 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
   },
   code: { fontSize: fontSize.heading, fontWeight: '700', color: colors.text, letterSpacing: 2 },
-  shareHint: { fontSize: fontSize.caption - 1, color: colors.textMuted, textAlign: 'center', marginTop: spacing.xs },
   spacer: { flex: 1, minHeight: spacing.xl },
   pill: { borderRadius: radius.pill },
   footnote: { fontSize: fontSize.caption - 1, color: colors.textMuted, marginTop: spacing.md },

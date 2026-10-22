@@ -1,18 +1,160 @@
-// Detail Materi — Tabel 2.1 no. 6 — materi teks, gambar/diagram, modul, dan tombol Tandai Selesai.
-// Pemilik: PJ-4. Ganti PlaceholderScreen dengan tampilan sesuai Figma.
-import { PlaceholderScreen } from '../../components';
+// Detail Materi — isi materi (teks + gambar/modul), posisi bab, dan lanjut ke latihan.
+// Pemilik: PJ-2.
+// route.params: { materialId } — dari Daftar Materi, Kelola Materi, atau Progres (Annisa).
+import { useCallback, useState } from 'react';
+import { Image, Linking, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
+import { Ionicons } from '@expo/vector-icons';
+import { Button, LoadingView, Screen, StepHeader } from '../../components';
 import { ROUTES } from '../../navigation/routes';
+import { getMaterialDetail, getMaterialUrl, youtubeThumbnail } from '../../services/materi';
+import { fileNameFromPath } from '../../services/tugas';
+import { colors, fontSize, radius, spacing } from '../../theme';
+import { MaterialActions, MateriTabs, TYPE_ICONS } from './MateriParts';
 
-export default function DetailMateriScreen() {
+function MediaCard({ material, url, onOpen, onPlay }) {
+  if (material.type === 'gambar') {
+    return (
+      <Pressable onPress={onOpen} style={styles.media} accessibilityRole="imagebutton" accessibilityLabel="Buka gambar materi">
+        {url ? (
+          <Image source={{ uri: url }} style={styles.image} resizeMode="contain" />
+        ) : (
+          <Ionicons name={TYPE_ICONS.gambar} size={40} color={colors.violet} />
+        )}
+      </Pressable>
+    );
+  }
+
+  if (material.type === 'video') {
+    const thumbnail = youtubeThumbnail(material.file_url);
+    return (
+      <Pressable onPress={onPlay} style={styles.media} accessibilityRole="button" accessibilityLabel="Putar video materi">
+        {thumbnail ? <Image source={{ uri: thumbnail }} style={StyleSheet.absoluteFill} resizeMode="cover" /> : null}
+        <View style={styles.play}>
+          <Ionicons name="play" size={26} color={colors.violet} />
+        </View>
+      </Pressable>
+    );
+  }
+
   return (
-    <PlaceholderScreen
-      title="Detail Materi"
-      owner="PJ-4"
-      description="Tabel 2.1 no. 6 — materi teks, gambar/diagram, modul, dan tombol Tandai Selesai."
-      links={[
-        { label: 'Materi – Video', route: ROUTES.VIDEO_MATERI },
-        { label: 'Latihan Soal', route: ROUTES.LATIHAN_SOAL },
-      ]}
-    />
+    <View style={[styles.media, styles.modul]}>
+      <Ionicons name={TYPE_ICONS.modul} size={36} color={colors.violet} />
+      <Text style={styles.modulName} numberOfLines={2}>
+        {fileNameFromPath(material.file_url) ?? 'Modul materi'}
+      </Text>
+      <Button title="Buka Modul" variant="secondary" onPress={onOpen} style={styles.modulButton} />
+    </View>
   );
 }
+
+export default function DetailMateriScreen({ navigation, route }) {
+  const { materialId } = route.params ?? {};
+  const [detail, setDetail] = useState(null); // hasil getMaterialDetail + url
+  const [error, setError] = useState(null);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const load = useCallback(async () => {
+    if (!materialId) {
+      setError('Materi tidak ditemukan.');
+      return;
+    }
+    setError(null);
+    try {
+      const result = await getMaterialDetail(materialId);
+      const url = result.material.type === 'video' ? null : await getMaterialUrl(result.material).catch(() => null);
+      setDetail({ ...result, url });
+    } catch (e) {
+      setError(e.message);
+    }
+  }, [materialId]);
+
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load])
+  );
+
+  async function handleRefresh() {
+    setRefreshing(true);
+    await load();
+    setRefreshing(false);
+  }
+
+  async function openFile() {
+    try {
+      const url = detail.url ?? (await getMaterialUrl(detail.material));
+      if (url) await Linking.openURL(url);
+    } catch (e) {
+      setError(`Berkas tidak bisa dibuka: ${e.message}`);
+    }
+  }
+
+  if (!detail && !error) return <LoadingView />;
+
+  if (!detail) {
+    return (
+      <Screen>
+        <StepHeader />
+        <Text style={styles.error}>{error}</Text>
+        <Button title="Coba lagi" variant="outline" onPress={load} />
+      </Screen>
+    );
+  }
+
+  const { material, position, total } = detail;
+
+  return (
+    <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}>
+      <StepHeader step={`Bab ${position}/${total}`} />
+      <Text style={styles.title}>{material.title}</Text>
+      <Text style={styles.subtitle}>
+        {[material.class?.subject, material.class?.name && `Kelas ${material.class.name}`].filter(Boolean).join(' · ')}
+      </Text>
+
+      <MediaCard
+        material={material}
+        url={detail.url}
+        onOpen={openFile}
+        onPlay={() => navigation.replace(ROUTES.VIDEO_MATERI, { materialId: material.id })}
+      />
+
+      <MateriTabs detail={detail} active="teks" navigation={navigation} />
+
+      <Text style={styles.body}>{material.description || 'Guru belum menambahkan penjelasan teks untuk materi ini.'}</Text>
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+
+      <View style={styles.spacer} />
+      <MaterialActions detail={detail} navigation={navigation} onCompleted={load} />
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  title: { fontSize: fontSize.heading + 2, fontWeight: '700', color: colors.text },
+  subtitle: { fontSize: fontSize.caption + 1, color: colors.textMuted, marginTop: spacing.sm, marginBottom: spacing.md },
+  media: {
+    height: 200,
+    borderRadius: radius.lg,
+    backgroundColor: colors.periwinkle,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+    marginBottom: spacing.md,
+  },
+  image: { width: '100%', height: '100%' },
+  play: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: 'rgba(255,255,255,0.85)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modul: { padding: spacing.md },
+  modulName: { fontSize: fontSize.body, fontWeight: '700', color: colors.text, marginTop: spacing.sm, textAlign: 'center' },
+  modulButton: { marginTop: spacing.md, paddingHorizontal: spacing.xl },
+  body: { fontSize: fontSize.body + 1, color: colors.text, lineHeight: 23 },
+  error: { color: colors.danger, fontSize: fontSize.caption, marginVertical: spacing.sm },
+  spacer: { flex: 1, minHeight: spacing.lg },
+});

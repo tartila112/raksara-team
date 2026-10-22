@@ -28,6 +28,35 @@ export function isPastDeadline(assignment) {
   return Boolean(assignment?.deadline) && new Date() > new Date(assignment.deadline);
 }
 
+// Predikat nilai dari persen (KKM 70, sama dengan services/progres.js).
+export function scoreLabel(percent) {
+  if (percent === null || percent === undefined) return null;
+  if (percent >= 90) return 'Sangat baik';
+  if (percent >= 80) return 'Baik';
+  if (percent >= 70) return 'Cukup';
+  return 'Perlu diperbaiki';
+}
+
+// 'abc/uid/1729500000000-tugas2_dinda.pdf' → 'tugas2_dinda.pdf'
+export function fileNameFromPath(path) {
+  if (!path) return null;
+  return path.split('/').pop().replace(/^\d{10,}-/, '');
+}
+
+// Nomor urut tugas di kelasnya, 2 digit: 1 → '01'.
+export const formatNumber = (number) => String(number).padStart(2, '0');
+
+// Bandingkan jawaban siswa dengan kunci (soal dari getQuestionsWithAnswers).
+// Hasil: { items: [{ question, answer, correct }], correctCount, wrongCount }
+export function gradeAnswers(questions, answers) {
+  const items = questions.map((question) => {
+    const answer = answers?.[question.id] ?? null;
+    return { question, answer, correct: answer === question.correct_option };
+  });
+  const correctCount = items.filter((item) => item.correct).length;
+  return { items, correctCount, wrongCount: items.length - correctCount };
+}
+
 // ---------------------------------------------------------------------
 // Assignments (siswa & guru)
 // ---------------------------------------------------------------------
@@ -64,6 +93,57 @@ export async function getAssignmentsWithMySubmission(classId) {
     const submission = submissions[0] ?? null;
     return { ...assignment, submission, status: getSubmissionStatus(submission) };
   });
+}
+
+// Siswa: tugas & latihan dari SEMUA kelas yang diikuti (tab Tugas), tenggat terdekat di atas.
+// Hasil: [{ ...assignment, class, material, submission | null, status, late }]
+export async function getMyAssignments() {
+  const studentId = await getCurrentUserId();
+  const { data, error } = await requireSupabase()
+    .from('assignments')
+    .select(
+      '*, class:classes(id, name, subject), material:materials(id, title), submissions(id, file_url, answers, score, feedback, submitted_at, graded_at)'
+    )
+    .eq('submissions.student_id', studentId)
+    .order('deadline', { ascending: true, nullsFirst: false })
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+
+  return data.map(({ submissions, ...assignment }) => {
+    const submission = submissions[0] ?? null;
+    return { ...assignment, submission, status: getSubmissionStatus(submission), late: isLate(submission, assignment) };
+  });
+}
+
+// Detail satu tugas untuk siswa maupun guru.
+// Hasil: { assignment (+class, material), number, submission, status, late }
+//   number: urutan tugas di kelasnya (berdasarkan waktu dibuat); submission: milik siswa yang login.
+export async function getAssignmentDetail(assignmentId) {
+  const db = requireSupabase();
+  const userId = await getCurrentUserId();
+
+  const { data: assignment, error } = await db
+    .from('assignments')
+    .select('*, class:classes(id, name, subject), material:materials(id, title)')
+    .eq('id', assignmentId)
+    .single();
+  if (error) throw error;
+
+  const [siblings, mine] = await Promise.all([
+    db.from('assignments').select('id').eq('class_id', assignment.class_id).order('created_at'),
+    db.from('submissions').select('*').eq('assignment_id', assignmentId).eq('student_id', userId).maybeSingle(),
+  ]);
+  if (siblings.error) throw siblings.error;
+  if (mine.error) throw mine.error;
+
+  const submission = mine.data ?? null;
+  return {
+    assignment,
+    number: siblings.data.findIndex((item) => item.id === assignmentId) + 1,
+    submission,
+    status: getSubmissionStatus(submission),
+    late: isLate(submission, assignment),
+  };
 }
 
 export async function getAssignment(assignmentId) {
@@ -264,6 +344,32 @@ export function getSubmissionFileUrl(submission) {
 // ---------------------------------------------------------------------
 // Submissions (guru)
 // ---------------------------------------------------------------------
+
+// Guru: tugas satu kelas + ringkasan pengumpulan (Pilih Tugas Penilaian).
+// Hasil: { memberCount, assignments: [{ ...assignment, material, submittedCount, toGradeCount, questionCount }] }
+export async function getClassAssignmentsSummary(classId) {
+  const db = requireSupabase();
+  const [assignments, members] = await Promise.all([
+    db
+      .from('assignments')
+      .select('*, material:materials(id, title), submissions(id, score), questions(id)')
+      .eq('class_id', classId)
+      .order('created_at', { ascending: false }),
+    db.from('class_members').select('id', { count: 'exact', head: true }).eq('class_id', classId),
+  ]);
+  if (assignments.error) throw assignments.error;
+  if (members.error) throw members.error;
+
+  return {
+    memberCount: members.count ?? 0,
+    assignments: assignments.data.map(({ submissions, questions, ...assignment }) => ({
+      ...assignment,
+      submittedCount: submissions.length,
+      toGradeCount: submissions.filter((row) => row.score === null).length,
+      questionCount: questions.length,
+    })),
+  };
+}
 
 // Semua siswa di kelas beserta status pengumpulannya (Daftar Pengumpulan).
 // Siswa yang belum mengumpulkan tetap muncul dengan submission null.

@@ -87,7 +87,7 @@ export default function DaftarForm({ role, navigation }) {
       <Logo style={styles.logo} />
       <Text style={styles.title}>{copy.title}</Text>
       <Text style={styles.subtitle}>{copy.subtitle}</Text>
-      <Illustration variant={role} height={170} style={styles.illustration} />
+      <Illustration variant={role} style={styles.illustration} />
 
       <AppTextInput icon="person-outline" placeholder="Nama Lengkap" autoCapitalize="words" {...field('fullName')} />
       <AppTextInput icon="card-outline" placeholder={copy.idLabel} keyboardType="number-pad" {...field('identityNumber')} />

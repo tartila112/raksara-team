@@ -5,14 +5,15 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors, fontSize, radius, spacing } from '../theme';
 
-export default function AppTextInput({ label, hint, error, icon, secure = false, style, ...inputProps }) {
+// fieldStyle: gaya kotak input (mis. warna garis), terpisah dari style pembungkus.
+export default function AppTextInput({ label, hint, error, icon, secure = false, style, fieldStyle, ...inputProps }) {
   const [hidden, setHidden] = useState(true);
   const [focused, setFocused] = useState(false);
 
   return (
     <View style={[styles.wrapper, style]}>
       {label ? <Text style={styles.label}>{label}</Text> : null}
-      <View style={[styles.field, focused && styles.fieldFocused, error && styles.fieldError]}>
+      <View style={[styles.field, fieldStyle, focused && styles.fieldFocused, error && styles.fieldError]}>
         {icon ? <Ionicons name={icon} size={18} color={colors.primaryDark} style={styles.icon} /> : null}
         <TextInput
           placeholderTextColor={colors.textMuted}

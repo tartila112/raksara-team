@@ -1,32 +1,25 @@
-// Logo RAKSARA (ikon + tulisan). Pemilik: PJ-4.
-// SEMENTARA: ikon "R" digambar dengan View. Ganti dengan ekspor logo dari Figma
-// (mis. assets/logo.png lewat <Image>) setelah file-nya tersedia.
-import { StyleSheet, Text, View } from 'react-native';
-import { colors, fontSize, radius } from '../theme';
+// Logo RAKSARA dari Figma. Pemilik: PJ-4.
+// variant: 'full' (ikon + tulisan Raksara) | 'mark' (ikon saja). width mengatur ukuran; tinggi mengikuti rasio.
+import { Image, StyleSheet } from 'react-native';
 
-export default function Logo({ style }) {
+const LOGOS = {
+  full: { source: require('../../assets/logo.png'), aspectRatio: 137 / 39 },
+  mark: { source: require('../../assets/logo-mark.png'), aspectRatio: 25 / 26 },
+};
+
+export default function Logo({ variant = 'full', width = variant === 'full' ? 136 : 26, style }) {
+  const logo = LOGOS[variant];
   return (
-    <View style={[styles.row, style]}>
-      <View style={styles.mark}>
-        <Text style={styles.markText}>R</Text>
-      </View>
-      <Text style={styles.word}>Raksara</Text>
-    </View>
+    <Image
+      source={logo.source}
+      style={[styles.image, { width, aspectRatio: logo.aspectRatio }, style]}
+      resizeMode="contain"
+      accessibilityRole="image"
+      accessibilityLabel="Raksara"
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center' },
-  mark: {
-    width: 26,
-    height: 26,
-    borderWidth: 2,
-    borderColor: colors.primaryDark,
-    borderRadius: radius.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 8,
-  },
-  markText: { color: colors.primaryDark, fontWeight: '800', fontSize: fontSize.body },
-  word: { fontSize: fontSize.title, fontWeight: '600', color: colors.dark },
+  image: { height: undefined },
 });

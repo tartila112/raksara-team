@@ -8,12 +8,17 @@ export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(Boolean(supabase));
-  const [profileLoading, setProfileLoading] = useState(false);
+  // Id pengguna yang profilnya sudah selesai dibaca (berhasil atau gagal).
+  const [profileFor, setProfileFor] = useState(null);
+  const [profileError, setProfileError] = useState(null);
   // Hanya untuk pengembangan: melihat tampilan siswa/guru tanpa login.
   const [previewRole, setPreviewRole] = useState(null);
   // true selama layar Login/Daftar sedang memproses: RootNavigator tetap menampilkan AuthStack
   // walau sesi sudah ada, supaya layar tidak berpindah sebelum prosesnya selesai.
   const [holdAuthStack, setHoldAuthStack] = useState(false);
+  // true tepat setelah login dari layar Login: RootNavigator membuka layar Login Berhasil dulu.
+  // Tidak berlaku saat aplikasi dibuka dengan sesi tersimpan.
+  const [justSignedIn, setJustSignedIn] = useState(false);
 
   useEffect(() => {
     if (!supabase) return;
@@ -23,7 +28,8 @@ export function AuthProvider({ children }) {
       setLoading(false);
     });
 
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, newSession) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, newSession) => {
+      if (__DEV__) console.log('[auth] event:', event, newSession?.user?.email ?? '(tanpa sesi)');
       setSession(newSession);
     });
 
@@ -35,12 +41,12 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     if (!supabase || !userId) {
       setProfile(null);
-      setProfileLoading(false);
+      setProfileError(null);
+      setProfileFor(null);
       return;
     }
 
     let active = true;
-    setProfileLoading(true);
     supabase
       .from('profiles')
       .select('*')
@@ -49,8 +55,10 @@ export function AuthProvider({ children }) {
       .then(({ data, error }) => {
         if (!active) return;
         if (error) console.warn('[auth] gagal memuat profil:', error.message);
+        else if (__DEV__) console.log('[auth] profil dimuat:', data?.role, data?.full_name);
         setProfile(data ?? null);
-        setProfileLoading(false);
+        setProfileError(error ? error.message : null);
+        setProfileFor(userId);
       });
 
     return () => {
@@ -66,18 +74,28 @@ export function AuthProvider({ children }) {
     setProfile(data);
   }, [userId]);
 
+  // Dihitung, bukan disimpan: true sejak sesi ada sampai profil pengguna itu selesai dibaca,
+  // tanpa jeda satu render seperti flag yang di-set di dalam effect.
+  const profileLoading = Boolean(supabase && userId) && profileFor !== userId;
+
   const value = {
     session,
     profile,
     role: profile?.role ?? previewRole, // 'siswa' | 'guru' | null
     loading: loading || profileLoading,
+    initializing: loading, // hanya pengecekan sesi tersimpan saat aplikasi dibuka
+    profileLoading,
+    profileError,
     isPreview: !session && Boolean(previewRole),
     startPreview: __DEV__ ? setPreviewRole : () => {},
     holdAuthStack,
     setHoldAuthStack,
+    justSignedIn,
+    setJustSignedIn,
     refreshProfile,
     signOut: async () => {
       setPreviewRole(null);
+      setJustSignedIn(false);
       await supabase?.auth.signOut();
     },
   };

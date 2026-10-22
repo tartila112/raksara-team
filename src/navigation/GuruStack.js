@@ -7,6 +7,7 @@ import DetailPresensiSiswaScreen from '../screens/administrasi/DetailPresensiSis
 import KelolaJadwalScreen from '../screens/administrasi/KelolaJadwalScreen';
 import PengumumanScreen from '../screens/administrasi/PengumumanScreen';
 import PresensiScreen from '../screens/administrasi/PresensiScreen';
+import LoginBerhasilScreen from '../screens/auth/LoginBerhasilScreen';
 import ProfilScreen from '../screens/auth/ProfilScreen';
 import BerhasilDisimpanScreen from '../screens/common/BerhasilDisimpanScreen';
 import AnggotaKelasScreen from '../screens/kelas/AnggotaKelasScreen';
@@ -43,10 +44,17 @@ function GuruTabs() {
   );
 }
 
-export default function GuruStack({ initialRouteName = ROUTES.GURU_TABS }) {
+// afterLoginRoute: tujuan tombol di Login Berhasil (dashboard, atau onboarding kelas).
+export default function GuruStack({ initialRouteName = ROUTES.GURU_TABS, afterLoginRoute = ROUTES.GURU_TABS }) {
   return (
     <Stack.Navigator initialRouteName={initialRouteName}>
       <Stack.Screen name={ROUTES.GURU_TABS} component={GuruTabs} options={{ headerShown: false }} />
+      <Stack.Screen
+        name={ROUTES.LOGIN_BERHASIL}
+        component={LoginBerhasilScreen}
+        initialParams={{ nextRoute: afterLoginRoute }}
+        options={{ headerShown: false, gestureEnabled: false }}
+      />
       <Stack.Screen name={ROUTES.BUAT_KELAS} component={BuatKelasScreen} options={{ headerShown: false }} />
       <Stack.Screen
         name={ROUTES.KELAS_BERHASIL_DIBUAT}
@@ -55,10 +63,10 @@ export default function GuruStack({ initialRouteName = ROUTES.GURU_TABS }) {
       />
       <Stack.Screen name={ROUTES.ANGGOTA_KELAS} component={AnggotaKelasScreen} options={{ title: 'Anggota Kelas' }} />
       <Stack.Screen name={ROUTES.TAMBAH_MATERI} component={TambahMateriScreen} options={{ title: 'Tambah Materi' }} />
-      <Stack.Screen name={ROUTES.DETAIL_MATERI} component={DetailMateriScreen} options={{ title: 'Detail Materi' }} />
-      <Stack.Screen name={ROUTES.VIDEO_MATERI} component={VideoMateriScreen} options={{ title: 'Video Materi' }} />
-      <Stack.Screen name={ROUTES.LATIHAN_SOAL} component={LatihanSoalScreen} options={{ title: 'Pratinjau Soal' }} />
-      <Stack.Screen name={ROUTES.HASIL_LATIHAN} component={HasilLatihanScreen} options={{ title: 'Hasil Latihan' }} />
+      <Stack.Screen name={ROUTES.DETAIL_MATERI} component={DetailMateriScreen} options={{ headerShown: false }} />
+      <Stack.Screen name={ROUTES.VIDEO_MATERI} component={VideoMateriScreen} options={{ headerShown: false }} />
+      <Stack.Screen name={ROUTES.LATIHAN_SOAL} component={LatihanSoalScreen} options={{ headerShown: false }} />
+      <Stack.Screen name={ROUTES.HASIL_LATIHAN} component={HasilLatihanScreen} options={{ headerShown: false }} />
       <Stack.Screen name={ROUTES.BUAT_TUGAS} component={BuatTugasScreen} options={{ title: 'Buat Tugas' }} />
       <Stack.Screen name={ROUTES.TAMBAH_SOAL} component={TambahSoalScreen} options={{ title: 'Tambah Soal' }} />
       <Stack.Screen name={ROUTES.DAFTAR_PENGUMPULAN} component={DaftarPengumpulanScreen} options={{ title: 'Pengumpulan' }} />
