@@ -13,6 +13,11 @@ import DaftarMateriScreen from '../screens/materi/DaftarMateriScreen';
 import DetailMateriScreen from '../screens/materi/DetailMateriScreen';
 import VideoMateriScreen from '../screens/materi/VideoMateriScreen';
 import DashboardSiswaScreen from '../screens/progres/DashboardSiswaScreen';
+import DetailTopikScreen from '../screens/pustaka/DetailTopikScreen';
+import HasilLatihanPustakaScreen from '../screens/pustaka/HasilLatihanPustakaScreen';
+import LatihanPustakaScreen from '../screens/pustaka/LatihanPustakaScreen';
+import MateriPustakaScreen from '../screens/pustaka/MateriPustakaScreen';
+import PustakaScreen from '../screens/pustaka/PustakaScreen';
 import ProgresScreen from '../screens/progres/ProgresScreen';
 import DaftarTugasScreen from '../screens/tugas/DaftarTugasScreen';
 import DetailNilaiTugasScreen from '../screens/tugas/DetailNilaiTugasScreen';
@@ -30,6 +35,7 @@ function SiswaTabs() {
     <Tab.Navigator>
       <Tab.Screen name={ROUTES.DASHBOARD_SISWA} component={DashboardSiswaScreen} options={{ title: 'Beranda' }} />
       <Tab.Screen name={ROUTES.DAFTAR_MATERI} component={DaftarMateriScreen} options={{ title: 'Materi' }} />
+      <Tab.Screen name={ROUTES.PUSTAKA} component={PustakaScreen} options={{ title: 'Pustaka' }} />
       <Tab.Screen name={ROUTES.DAFTAR_TUGAS} component={DaftarTugasScreen} options={{ title: 'Tugas' }} />
       <Tab.Screen name={ROUTES.PROGRES} component={ProgresScreen} options={{ title: 'Progres' }} />
     </Tab.Navigator>
@@ -60,6 +66,10 @@ export default function SiswaStack({ initialRouteName = ROUTES.SISWA_TABS, after
         component={BerhasilBergabungScreen}
         options={{ headerShown: false }}
       />
+      <Stack.Screen name={ROUTES.DETAIL_TOPIK} component={DetailTopikScreen} options={{ headerShown: false }} />
+      <Stack.Screen name={ROUTES.MATERI_PUSTAKA} component={MateriPustakaScreen} options={{ headerShown: false }} />
+      <Stack.Screen name={ROUTES.LATIHAN_PUSTAKA} component={LatihanPustakaScreen} options={{ headerShown: false }} />
+      <Stack.Screen name={ROUTES.HASIL_LATIHAN_PUSTAKA} component={HasilLatihanPustakaScreen} options={{ headerShown: false }} />
       <Stack.Screen name={ROUTES.JADWAL} component={JadwalScreen} options={{ title: 'Jadwal' }} />
       <Stack.Screen name={ROUTES.PENGUMUMAN} component={PengumumanScreen} options={{ title: 'Pengumuman' }} />
       <Stack.Screen name={ROUTES.PROFIL} component={ProfilScreen} options={{ title: 'Profil' }} />

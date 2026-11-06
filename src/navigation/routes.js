@@ -47,4 +47,18 @@ export const ROUTES = {
   DASHBOARD_GURU: 'DashboardGuru',
   REKAP: 'Rekap',
   BERHASIL_DISIMPAN: 'BerhasilDisimpan',
+
+  // Pustaka Materi (materi umum untuk semua pengguna)
+  ADMIN_TABS: 'AdminTabs',
+  PUSTAKA: 'Pustaka',
+  DETAIL_TOPIK: 'DetailTopik',
+  MATERI_PUSTAKA: 'MateriPustaka',
+  LATIHAN_PUSTAKA: 'LatihanPustaka',
+  HASIL_LATIHAN_PUSTAKA: 'HasilLatihanPustaka',
+  BERANDA_ADMIN: 'BerandaAdmin',
+  KELOLA_PUSTAKA: 'KelolaPustaka',
+  KELOLA_TOPIK: 'KelolaTopik',
+  FORM_TOPIK: 'FormTopik',
+  FORM_MATERI_PUSTAKA: 'FormMateriPustaka',
+  KELOLA_SOAL_PUSTAKA: 'KelolaSoalPustaka',
 };

@@ -61,6 +61,14 @@ export default function PilihPeranScreen({ navigation }) {
         style={styles.guru}
         onPress={() => navigation.navigate(ROUTES.LOGIN, { role: 'guru' })}
       />
+      <RoleCard
+        icon="library"
+        iconColor={colors.violet}
+        title="Pengelola Materi"
+        subtitle="Unggah materi umum dan latihan soal untuk semua pengguna"
+        style={styles.admin}
+        onPress={() => navigation.navigate(ROUTES.LOGIN, { role: 'admin' })}
+      />
 
       {!isSupabaseConfigured ? (
         <Text style={styles.warning}>.env belum diisi — login belum bisa dipakai. Lihat SETUP.md.</Text>
@@ -71,7 +79,8 @@ export default function PilihPeranScreen({ navigation }) {
           <Text style={styles.devTitle}>Mode pengembangan</Text>
           <Text style={styles.devText}>Lihat tampilan tanpa login. Tidak muncul di build rilis.</Text>
           <Button title="Pratinjau sebagai Siswa" variant="outline" style={styles.gap} onPress={() => startPreview('siswa')} />
-          <Button title="Pratinjau sebagai Guru" variant="outline" onPress={() => startPreview('guru')} />
+          <Button title="Pratinjau sebagai Guru" variant="outline" style={styles.gap} onPress={() => startPreview('guru')} />
+          <Button title="Pratinjau sebagai Pengelola Materi" variant="outline" onPress={() => startPreview('admin')} />
         </View>
       ) : null}
     </Screen>
@@ -93,6 +102,7 @@ const styles = StyleSheet.create({
   intro: { backgroundColor: colors.primarySoft, borderColor: colors.lavenderBorder },
   siswa: { backgroundColor: colors.mint, borderColor: colors.mintBorder },
   guru: { backgroundColor: colors.cream, borderColor: colors.creamBorder },
+  admin: { backgroundColor: colors.lavender, borderColor: colors.lavenderBorder },
   iconCircle: {
     width: 40,
     height: 40,

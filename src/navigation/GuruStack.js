@@ -20,6 +20,11 @@ import TambahMateriScreen from '../screens/materi/TambahMateriScreen';
 import VideoMateriScreen from '../screens/materi/VideoMateriScreen';
 import DashboardGuruScreen from '../screens/progres/DashboardGuruScreen';
 import RekapScreen from '../screens/progres/RekapScreen';
+import DetailTopikScreen from '../screens/pustaka/DetailTopikScreen';
+import HasilLatihanPustakaScreen from '../screens/pustaka/HasilLatihanPustakaScreen';
+import LatihanPustakaScreen from '../screens/pustaka/LatihanPustakaScreen';
+import MateriPustakaScreen from '../screens/pustaka/MateriPustakaScreen';
+import PustakaScreen from '../screens/pustaka/PustakaScreen';
 import BuatTugasScreen from '../screens/tugas/BuatTugasScreen';
 import DaftarPengumpulanScreen from '../screens/tugas/DaftarPengumpulanScreen';
 import DetailPenilaianScreen from '../screens/tugas/DetailPenilaianScreen';
@@ -76,6 +81,11 @@ export default function GuruStack({ initialRouteName = ROUTES.GURU_TABS, afterLo
       <Stack.Screen name={ROUTES.PENGUMUMAN} component={PengumumanScreen} options={{ title: 'Pengumuman' }} />
       <Stack.Screen name={ROUTES.BUAT_PENGUMUMAN} component={BuatPengumumanScreen} options={{ title: 'Buat Pengumuman' }} />
       <Stack.Screen name={ROUTES.REKAP} component={RekapScreen} options={{ title: 'Rekap' }} />
+      <Stack.Screen name={ROUTES.PUSTAKA} component={PustakaScreen} options={{ title: 'Pustaka Materi' }} />
+      <Stack.Screen name={ROUTES.DETAIL_TOPIK} component={DetailTopikScreen} options={{ headerShown: false }} />
+      <Stack.Screen name={ROUTES.MATERI_PUSTAKA} component={MateriPustakaScreen} options={{ headerShown: false }} />
+      <Stack.Screen name={ROUTES.LATIHAN_PUSTAKA} component={LatihanPustakaScreen} options={{ headerShown: false }} />
+      <Stack.Screen name={ROUTES.HASIL_LATIHAN_PUSTAKA} component={HasilLatihanPustakaScreen} options={{ headerShown: false }} />
       <Stack.Screen name={ROUTES.PROFIL} component={ProfilScreen} options={{ title: 'Profil' }} />
       <Stack.Screen name={ROUTES.BERHASIL_DISIMPAN} component={BerhasilDisimpanScreen} options={{ title: 'Berhasil' }} />
     </Stack.Navigator>

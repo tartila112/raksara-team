@@ -17,13 +17,18 @@ const REMEMBER_KEY = 'raksara:login-identifier';
 const COPY = {
   siswa: { tagline: 'Belajar, berkembang, dan raih masa\ndepan bersama kami.', idLabel: 'NIS' },
   guru: { tagline: 'Kelola kelas, materi, tugas, dan presensi dengan mudah.', idLabel: 'NIP' },
+  // Pengelola Materi: akun dibuat tim (bukan lewat Daftar), masuk dengan email saja.
+  admin: { tagline: 'Kelola Pustaka Materi untuk semua pengguna Raksara.', idLabel: null },
 };
 
 // Warna per peran sesuai mockup: siswa bergaris lavender, guru bergaris navy.
 const ACCENT = {
   siswa: { active: '#000000', outline: colors.lavenderBorder },
   guru: { active: colors.dark, outline: colors.dark },
+  admin: { active: colors.dark, outline: colors.dark },
 };
+
+const ROLE_NAMES = { siswa: 'Siswa', guru: 'Guru', admin: 'Pengelola Materi' };
 
 function RoleTab({ label, active, accent, onPress }) {
   return (
@@ -53,8 +58,10 @@ export default function LoginScreen({ navigation, route }) {
   const [submitting, setSubmitting] = useState(false);
   const copy = COPY[role];
   const accent = ACCENT[role];
+  const isAdmin = role === 'admin';
   const otherRole = role === 'siswa' ? 'guru' : 'siswa';
-  const roleName = (value) => (value === 'siswa' ? 'Siswa' : 'Guru');
+  const roleName = (value) => ROLE_NAMES[value];
+  const identifierLabel = copy.idLabel ? `Email atau ${copy.idLabel}` : 'Email';
 
   useEffect(() => {
     AsyncStorage.getItem(REMEMBER_KEY)
@@ -69,7 +76,7 @@ export default function LoginScreen({ navigation, route }) {
 
   async function handleLogin() {
     const nextErrors = {};
-    if (!identifier.trim()) nextErrors.identifier = `Isi email atau ${copy.idLabel}.`;
+    if (!identifier.trim()) nextErrors.identifier = copy.idLabel ? `Isi email atau ${copy.idLabel}.` : 'Isi email.';
     if (!password) nextErrors.password = 'Isi password.';
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) return;
@@ -81,7 +88,12 @@ export default function LoginScreen({ navigation, route }) {
       if (profile.role !== role) {
         await signOut();
         setErrors({
-          form: `Akun ini terdaftar sebagai ${profile.role}. Pilih tab ${profile.role === 'guru' ? 'Guru' : 'Siswa'}.`,
+          form:
+            profile.role === 'admin'
+              ? 'Akun ini adalah akun Pengelola Materi. Kembali ke Pilih Peran, lalu pilih "Pengelola Materi".'
+              : isAdmin
+                ? 'Akun ini bukan akun Pengelola Materi.'
+                : `Akun ini terdaftar sebagai ${profile.role}. Pilih tab ${roleName(profile.role)}.`,
         });
         return;
       }
@@ -100,20 +112,22 @@ export default function LoginScreen({ navigation, route }) {
   return (
     <Screen>
       <Logo style={styles.logo} />
-      <Illustration variant={role} style={styles.illustration} />
+      <Illustration variant={isAdmin ? 'guru' : role} style={styles.illustration} />
 
-      <Text style={styles.title}>Selamat Datang di Raksara!</Text>
+      <Text style={styles.title}>{isAdmin ? 'Masuk sebagai Pengelola Materi' : 'Selamat Datang di Raksara!'}</Text>
       <Text style={styles.tagline}>{copy.tagline}</Text>
 
-      <View style={styles.tabs}>
-        <RoleTab label={roleName(role)} active accent={accent} onPress={() => {}} />
-        <View style={styles.tabGap} />
-        <RoleTab label={roleName(otherRole)} active={false} accent={accent} onPress={() => setRole(otherRole)} />
-      </View>
+      {isAdmin ? null : (
+        <View style={styles.tabs}>
+          <RoleTab label={roleName(role)} active accent={accent} onPress={() => {}} />
+          <View style={styles.tabGap} />
+          <RoleTab label={roleName(otherRole)} active={false} accent={accent} onPress={() => setRole(otherRole)} />
+        </View>
+      )}
 
       <AppTextInput
         icon="mail-outline"
-        placeholder={`Email atau ${copy.idLabel}`}
+        placeholder={identifierLabel}
         value={identifier}
         onChangeText={setIdentifier}
         autoCapitalize="none"
@@ -159,15 +173,19 @@ export default function LoginScreen({ navigation, route }) {
 
       <Button title="Masuk" onPress={handleLogin} loading={submitting} style={styles.submit} />
 
-      <View style={styles.footer}>
-        <Text style={styles.footerText}>Belum punya akun?  </Text>
-        <Pressable
-          hitSlop={8}
-          onPress={() => navigation.navigate(role === 'siswa' ? ROUTES.DAFTAR_SISWA : ROUTES.DAFTAR_GURU)}
-        >
-          <Text style={styles.footerText}>Daftar</Text>
-        </Pressable>
-      </View>
+      {isAdmin ? (
+        <Text style={[styles.footerText, styles.adminNote]}>Akun pengelola dibuat oleh tim Raksara.</Text>
+      ) : (
+        <View style={styles.footer}>
+          <Text style={styles.footerText}>Belum punya akun?  </Text>
+          <Pressable
+            hitSlop={8}
+            onPress={() => navigation.navigate(role === 'siswa' ? ROUTES.DAFTAR_SISWA : ROUTES.DAFTAR_GURU)}
+          >
+            <Text style={styles.footerText}>Daftar</Text>
+          </Pressable>
+        </View>
+      )}
     </Screen>
   );
 }
@@ -230,4 +248,5 @@ const styles = StyleSheet.create({
   submit: { paddingVertical: spacing.md + 2, marginTop: spacing.sm },
   footer: { flexDirection: 'row', justifyContent: 'center', marginTop: spacing.md, marginBottom: spacing.md },
   footerText: { fontSize: fontSize.caption, color: colors.textMuted },
+  adminNote: { textAlign: 'center', marginVertical: spacing.md },
 });

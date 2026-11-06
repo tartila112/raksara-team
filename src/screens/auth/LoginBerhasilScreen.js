@@ -19,6 +19,10 @@ const COPY = {
     onboarding: 'Langkah berikutnya: buat kelas pertamamu agar siswa bisa bergabung.',
     onboardingButton: 'Buat Kelas',
   },
+  admin: {
+    roleName: 'Pengelola',
+    dashboard: 'Unggah video, audio, modul, dan latihan soal ke Pustaka Materi untuk semua pengguna.',
+  },
 };
 
 export default function LoginBerhasilScreen({ navigation, route }) {

@@ -1,4 +1,5 @@
-// Menentukan navigator yang tampil: belum login → AuthStack, siswa → SiswaStack, guru → GuruStack.
+// Menentukan navigator yang tampil: belum login → AuthStack, siswa → SiswaStack, guru → GuruStack,
+// admin (Pengelola Materi) → AdminStack.
 // Pengguna yang belum punya kelas dibuka langsung di Gabung Kelas (siswa) / Buat Kelas (guru).
 // Pemilik: PJ-1.
 import { useEffect, useState } from 'react';
@@ -8,6 +9,7 @@ import { Button, LoadingView } from '../components';
 import { useAuth } from '../context/AuthContext';
 import { needsClassOnboarding } from '../services/kelas';
 import { colors, fontSize, spacing } from '../theme';
+import AdminStack from './AdminStack';
 import AuthStack from './AuthStack';
 import GuruStack from './GuruStack';
 import { ROUTES } from './routes';
@@ -36,7 +38,8 @@ export default function RootNavigator() {
   const [onboarding, setOnboarding] = useState(null);
 
   useEffect(() => {
-    if (!userId || !role) return;
+    // Admin (Pengelola Materi) tidak punya kelas, jadi tidak perlu cek onboarding.
+    if (!userId || !role || role === 'admin') return;
     let active = true;
     needsClassOnboarding(role)
       .then((needed) => active && setOnboarding({ userId, needed }))
@@ -58,7 +61,7 @@ export default function RootNavigator() {
   // LoadingView menggantikan seluruh navigator, jadi hanya dipakai saat aplikasi baru dibuka atau
   // saat ada pengguna login yang datanya masih dimuat — tidak pernah saat belum login, supaya
   // layar AuthStack (mis. Pendaftaran Berhasil) tidak ter-reset ke Pilih Peran.
-  const checkingOnboarding = Boolean(userId && role) && onboarding?.userId !== userId;
+  const checkingOnboarding = Boolean(userId && role) && role !== 'admin' && onboarding?.userId !== userId;
   if (initializing || (userId && (profileLoading || checkingOnboarding))) return <LoadingView />;
 
   if (userId && !role) return <ProfileProblem message={profileError} onSignOut={signOut} />;
@@ -86,6 +89,9 @@ export default function RootNavigator() {
     navigator = (
       <GuruStack initialRouteName={justSignedIn ? ROUTES.LOGIN_BERHASIL : nextRoute} afterLoginRoute={nextRoute} />
     );
+  }
+  if (role === 'admin') {
+    navigator = <AdminStack initialRouteName={justSignedIn ? ROUTES.LOGIN_BERHASIL : ROUTES.ADMIN_TABS} />;
   }
 
   return <NavigationContainer>{navigator}</NavigationContainer>;

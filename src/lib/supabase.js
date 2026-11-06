@@ -1,6 +1,7 @@
 // Client Supabase untuk seluruh aplikasi. Pemilik: PJ-2.
 // Referensi: https://supabase.com/docs/guides/getting-started/quickstarts/expo-react-native
 import 'react-native-url-polyfill/auto';
+import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient } from '@supabase/supabase-js';
 import { File } from 'expo-file-system';
@@ -52,7 +53,11 @@ export async function uploadFile(bucket, folder, file) {
   const name = (file.name ?? file.fileName ?? file.uri.split('/').pop()).replace(/[^\w.-]+/g, '_');
   const path = `${folder}/${Date.now()}-${name}`;
   // File (expo-file-system) membaca berkas lokal hasil picker dengan andal di Android & iOS.
-  const body = await new File(file.uri).arrayBuffer();
+  // Di web, picker sudah memberi objek File browser (file.file), atau blob: URI yang bisa di-fetch.
+  const body =
+    Platform.OS === 'web'
+      ? await (file.file ?? (await fetch(file.uri).then((response) => response.blob()))).arrayBuffer()
+      : await new File(file.uri).arrayBuffer();
 
   const { error } = await requireSupabase()
     .storage.from(bucket)
