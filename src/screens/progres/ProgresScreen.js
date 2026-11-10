@@ -2,25 +2,16 @@
 // dan materi yang perlu diperkuat.
 // Pemilik: PJ-1 (Annisa).
 import { useCallback, useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { Card, EmptyState, InfoBox, LoadingView } from '../../components';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Ionicons } from '@expo/vector-icons';
+import { Card, EmptyState, InfoBox, LoadingView, Mascot, ProgressBar, ProgressRing, Screen, Sparkle, StatTile } from '../../components';
 import { ROUTES } from '../../navigation/routes';
 import { ATTENDANCE_STATUSES } from '../../services/administrasi';
 import { getStudentOverview, KKM_PERCENT } from '../../services/progres';
-import { colors, fontSize, radius, spacing } from '../../theme';
-
-function ProgressBar({ percent }) {
-  return (
-    <View style={styles.barTrack}>
-      <View style={[styles.barFill, { width: `${Math.min(100, Math.max(0, percent ?? 0))}%` }]} />
-    </View>
-  );
-}
-
-function SectionTitle({ children }) {
-  return <Text style={styles.sectionTitle}>{children}</Text>;
-}
+import { colors, fonts, fontSize, gradients, radius, shadow, spacing } from '../../theme';
+import { ATTENDANCE_TONES, toneFor } from '../../theme/tones';
 
 // Kelompokkan materi per kelas → [{ class, total, completed }]
 function groupMaterialsByClass(items) {
@@ -33,6 +24,17 @@ function groupMaterialsByClass(items) {
     groups.set(key, group);
   }
   return [...groups.values()];
+}
+
+function SectionTitle({ icon, children }) {
+  return (
+    <View style={styles.sectionRow}>
+      <View style={styles.sectionIcon}>
+        <Ionicons name={icon} size={14} color={colors.primary} />
+      </View>
+      <Text style={styles.sectionTitle}>{children}</Text>
+    </View>
+  );
 }
 
 export default function ProgresScreen({ navigation }) {
@@ -65,12 +67,9 @@ export default function ProgresScreen({ navigation }) {
 
   if (!overview) {
     return (
-      <ScrollView
-        contentContainerStyle={styles.content}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}
-      >
-        <EmptyState title="Gagal memuat progres" message={error} />
-      </ScrollView>
+      <Screen edges={[]} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}>
+        <EmptyState title="Gagal memuat progres" message={error} mood="sad" />
+      </Screen>
     );
   }
 
@@ -81,120 +80,153 @@ export default function ProgresScreen({ navigation }) {
     dinilai: graded.length,
   };
   const classGroups = groupMaterialsByClass(materials.items);
+  const percent = materials.percent ?? 0;
 
   return (
-    <ScrollView
-      contentContainerStyle={styles.content}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}
-    >
-      <Text style={styles.title}>Progres Belajar</Text>
-      <Text style={styles.subtitle}>Pantau materi, nilai, dan kehadiranmu di semua kelas.</Text>
-
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-
-      {/* Materi */}
-      <Card>
-        <View style={styles.cardHeader}>
-          <Text style={styles.cardTitle}>Materi selesai</Text>
-          <Text style={styles.bigNumber}>{materials.percent ?? 0}%</Text>
+    <Screen edges={[]} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}>
+      <LinearGradient colors={gradients.primary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+        <View style={[styles.circle, styles.circleBig]} />
+        <Sparkle size={14} color="#FFFFFF" twinkle style={styles.sparkle} />
+        <View style={styles.ringWrap}>
+          <ProgressRing value={percent / 100} size={92} stroke={10}>
+            <Text style={styles.ringValue}>{percent}%</Text>
+          </ProgressRing>
         </View>
-        <ProgressBar percent={materials.percent} />
-        <Text style={styles.meta}>
-          {materials.completed} dari {materials.total} materi sudah ditandai selesai
-        </Text>
-        {classGroups.length > 1
-          ? classGroups.map((group) => (
+        <View style={styles.heroText}>
+          <Text style={styles.heroEyebrow}>MATERI SELESAI</Text>
+          <Text style={styles.heroTitle}>
+            {materials.completed} dari {materials.total} materi
+          </Text>
+          <Text style={styles.heroSub}>
+            {percent >= 100 ? 'Semua materi sudah selesai. Keren!' : 'Terus lanjutkan, sedikit lagi!'}
+          </Text>
+        </View>
+      </LinearGradient>
+
+      {error ? <InfoBox tone="rose" message={error} style={styles.gap} /> : null}
+
+      <View style={styles.stats}>
+        <StatTile icon="star" value={averageScore ?? '-'} label="Rata-rata nilai" tone="lavender" />
+        <StatTile
+          icon="calendar"
+          value={attendance.percent === null ? '-' : `${attendance.percent}%`}
+          label="Kehadiran"
+          tone="mint"
+        />
+        <StatTile icon="time" value={statusCounts.menunggu} label="Menunggu nilai" tone="cream" />
+      </View>
+
+      {classGroups.length ? (
+        <Card>
+          <SectionTitle icon="book">Materi per kelas</SectionTitle>
+          {classGroups.map((group) => {
+            const tone = toneFor(group.class?.subject);
+            return (
               <View key={group.class?.id ?? group.class?.name} style={styles.classRow}>
-                <Text style={styles.classRowLabel} numberOfLines={1}>
-                  {group.class?.subject ?? 'Kelas'}
-                </Text>
-                <Text style={styles.classRowValue}>
-                  {group.completed}/{group.total}
-                </Text>
+                <View style={[styles.classDot, { backgroundColor: tone.color }]} />
+                <View style={styles.classText}>
+                  <View style={styles.classTop}>
+                    <Text style={styles.classLabel} numberOfLines={1}>
+                      {group.class?.subject ?? 'Kelas'}
+                    </Text>
+                    <Text style={styles.classValue}>
+                      {group.completed}/{group.total}
+                    </Text>
+                  </View>
+                  <ProgressBar value={group.total ? group.completed / group.total : 0} height={6} />
+                </View>
               </View>
-            ))
-          : null}
-      </Card>
+            );
+          })}
+        </Card>
+      ) : null}
 
-      {/* Nilai & tugas */}
       <Card>
-        <View style={styles.cardHeader}>
-          <Text style={styles.cardTitle}>Rata-rata nilai</Text>
-          <Text style={styles.bigNumber}>{averageScore ?? '-'}</Text>
-        </View>
-        <View style={styles.pills}>
-          <View style={[styles.pill, styles.pillNeutral]}>
-            <Text style={styles.pillText}>Belum dikumpulkan: {statusCounts.belum}</Text>
-          </View>
-          <View style={[styles.pill, styles.pillCream]}>
-            <Text style={styles.pillText}>Menunggu nilai: {statusCounts.menunggu}</Text>
-          </View>
-          <View style={[styles.pill, styles.pillMint]}>
-            <Text style={styles.pillText}>Dinilai: {statusCounts.dinilai}</Text>
-          </View>
-        </View>
-      </Card>
-
-      {/* Kehadiran */}
-      <Card>
-        <View style={styles.cardHeader}>
-          <Text style={styles.cardTitle}>Kehadiran</Text>
-          <Text style={styles.bigNumber}>{attendance.percent === null ? '-' : `${attendance.percent}%`}</Text>
-        </View>
-        <View style={styles.attendanceRow}>
-          {ATTENDANCE_STATUSES.map((status) => (
-            <View key={status.value} style={styles.attendanceItem}>
-              <Text style={styles.attendanceCount}>{attendance[status.value]}</Text>
-              <Text style={styles.meta}>{status.label}</Text>
+        <SectionTitle icon="document-text">Status tugas</SectionTitle>
+        <View style={styles.statusRow}>
+          {[
+            { key: 'belum', label: 'Belum dikumpulkan', icon: 'arrow-up', bg: colors.cream, fg: colors.creamText },
+            { key: 'menunggu', label: 'Menunggu nilai', icon: 'time-outline', bg: colors.lavender, fg: colors.primaryDark },
+            { key: 'dinilai', label: 'Sudah dinilai', icon: 'checkmark', bg: colors.mint, fg: colors.successDark },
+          ].map((item) => (
+            <View key={item.key} style={[styles.statusBox, { backgroundColor: item.bg }]}>
+              <Ionicons name={item.icon} size={16} color={item.fg} />
+              <Text style={[styles.statusValue, { color: item.fg }]}>{statusCounts[item.key]}</Text>
+              <Text style={[styles.statusLabel, { color: item.fg }]}>{item.label}</Text>
             </View>
           ))}
         </View>
       </Card>
 
-      {/* Materi yang perlu diperkuat */}
-      <SectionTitle>Materi yang perlu diperkuat</SectionTitle>
+      <Card>
+        <SectionTitle icon="calendar">Kehadiran</SectionTitle>
+        <View style={styles.statusRow}>
+          {ATTENDANCE_STATUSES.map((status) => {
+            const tone = ATTENDANCE_TONES[status.value];
+            return (
+              <View key={status.value} style={[styles.statusBox, { backgroundColor: tone.bg }]}>
+                <Text style={[styles.attendanceShort, { color: tone.ink }]}>{status.short}</Text>
+                <Text style={[styles.statusValue, { color: tone.ink }]}>{attendance[status.value]}</Text>
+                <Text style={[styles.statusLabel, { color: tone.ink }]}>{status.label}</Text>
+              </View>
+            );
+          })}
+        </View>
+      </Card>
+
+      <Text style={styles.heading}>Materi yang perlu diperkuat</Text>
       {weakMaterials.length ? (
         <>
-          <Text style={styles.sectionHint}>Dari tugas yang nilainya di bawah {KKM_PERCENT}.</Text>
+          <Text style={styles.hint}>Dari tugas yang nilainya di bawah KKM {KKM_PERCENT}.</Text>
           {weakMaterials.map(({ material, assignments: items }) => (
             <Card
               key={material.id}
-              style={styles.weakCard}
+              style={styles.weak}
               onPress={() => navigation.navigate(ROUTES.DETAIL_MATERI, { materialId: material.id })}
             >
-              <Text style={styles.cardTitle}>{material.title}</Text>
-              <Text style={styles.meta}>{material.class?.subject}</Text>
-              {items.map((item) => (
-                <Text key={item.id} style={styles.weakItem}>
-                  • {item.title}: nilai {item.percent}
-                </Text>
-              ))}
-              <Text style={styles.link}>Pelajari lagi ›</Text>
+              <View style={styles.weakBar} />
+              <View style={styles.weakBody}>
+                <Text style={styles.weakSubject}>{material.class?.subject}</Text>
+                <Text style={styles.weakTitle}>{material.title}</Text>
+                {items.map((item) => (
+                  <View key={item.id} style={styles.weakItem}>
+                    <Ionicons name="alert-circle" size={13} color={colors.creamText} />
+                    <Text style={styles.weakItemText} numberOfLines={1}>
+                      {item.title}
+                    </Text>
+                    <Text style={styles.weakScore}>{item.percent}</Text>
+                  </View>
+                ))}
+                <View style={styles.weakLink}>
+                  <Text style={styles.weakLinkText}>Pelajari lagi</Text>
+                  <Ionicons name="arrow-forward" size={14} color={colors.primaryDark} />
+                </View>
+              </View>
             </Card>
           ))}
         </>
       ) : (
-        <InfoBox
-          tone="mint"
-          title={graded.length ? 'Semua nilai sudah di atas KKM 👍' : 'Belum ada nilai'}
-          message={
-            graded.length
-              ? 'Pertahankan! Materi yang perlu diperkuat akan muncul di sini jika ada nilai di bawah KKM.'
-              : 'Materi yang perlu diperkuat akan muncul setelah tugasmu dinilai guru.'
-          }
-          style={styles.gap}
-        />
+        <Card style={styles.allGood}>
+          <Mascot size={78} mood={graded.length ? 'celebrate' : 'think'} />
+          <View style={styles.allGoodText}>
+            <Text style={styles.allGoodTitle}>{graded.length ? 'Semua nilai di atas KKM' : 'Belum ada nilai'}</Text>
+            <Text style={styles.allGoodMessage}>
+              {graded.length
+                ? 'Pertahankan! Materi yang perlu diperkuat akan muncul di sini jika ada nilai di bawah KKM.'
+                : 'Materi yang perlu diperkuat akan muncul setelah tugasmu dinilai guru.'}
+            </Text>
+          </View>
+        </Card>
       )}
 
-      {/* Riwayat nilai */}
-      <SectionTitle>Riwayat nilai</SectionTitle>
+      <Text style={styles.heading}>Riwayat nilai</Text>
       {graded.length ? (
         graded.map((item) => {
           const passed = item.percent >= KKM_PERCENT;
           return (
             <Card
               key={item.id}
-              style={styles.gradeCard}
+              style={styles.grade}
               onPress={() =>
                 navigation.navigate(ROUTES.DETAIL_NILAI_TUGAS, {
                   assignmentId: item.id,
@@ -203,82 +235,123 @@ export default function ProgresScreen({ navigation }) {
               }
             >
               <View style={styles.gradeInfo}>
-                <Text style={styles.cardTitle} numberOfLines={1}>
+                <Text style={styles.gradeTitle} numberOfLines={1}>
                   {item.title}
                 </Text>
-                <Text style={styles.meta} numberOfLines={1}>
+                <Text style={[styles.gradeMeta, item.late && styles.gradeLate]} numberOfLines={1}>
                   {item.class?.subject} · {item.type === 'latihan' ? 'Latihan' : 'Tugas'}
                   {item.late ? ' · terlambat' : ''}
                 </Text>
                 {item.submission.feedback ? (
-                  <Text style={styles.feedback} numberOfLines={2}>
-                    “{item.submission.feedback}”
-                  </Text>
+                  <View style={styles.feedbackRow}>
+                    <Ionicons name="chatbubble-ellipses-outline" size={13} color={colors.textMuted} />
+                    <Text style={styles.feedback} numberOfLines={2}>
+                      {item.submission.feedback}
+                    </Text>
+                  </View>
                 ) : null}
               </View>
-              <View style={[styles.scoreBadge, passed ? styles.scorePass : styles.scoreLow]}>
+              <View style={[styles.score, passed ? styles.scorePass : styles.scoreLow]}>
                 <Text style={[styles.scoreText, !passed && styles.scoreTextLow]}>{item.percent}</Text>
               </View>
             </Card>
           );
         })
       ) : (
-        <Text style={styles.emptyText}>Belum ada tugas yang dinilai.</Text>
+        <Text style={styles.empty}>Belum ada tugas yang dinilai.</Text>
       )}
-    </ScrollView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { flexGrow: 1, padding: spacing.lg, backgroundColor: colors.background },
-  title: { fontSize: fontSize.heading, fontWeight: '700', color: colors.text },
-  subtitle: { fontSize: fontSize.body, color: colors.textMuted, marginTop: spacing.xs, marginBottom: spacing.lg },
-  error: { color: colors.danger, fontSize: fontSize.caption, marginBottom: spacing.md },
   gap: { marginBottom: spacing.md },
 
-  cardHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.sm },
-  cardTitle: { fontSize: fontSize.body, fontWeight: '700', color: colors.text },
-  bigNumber: { fontSize: fontSize.heading, fontWeight: '700', color: colors.primaryDark },
-  meta: { fontSize: fontSize.caption, color: colors.textMuted, marginTop: spacing.xs },
+  hero: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: radius.xl,
+    padding: spacing.lg,
+    marginBottom: spacing.md,
+    overflow: 'hidden',
+    ...shadow.strong,
+  },
+  circle: { position: 'absolute', borderRadius: radius.pill, backgroundColor: '#FFFFFF' },
+  circleBig: { width: 170, height: 170, right: -50, top: -70, opacity: 0.15 },
+  sparkle: { position: 'absolute', top: spacing.md, right: spacing.lg },
+  ringWrap: { padding: 5, borderRadius: radius.pill, backgroundColor: colors.white },
+  ringValue: { fontFamily: fonts.black, fontSize: fontSize.title, color: colors.text },
+  heroText: { flex: 1, marginLeft: spacing.md },
+  heroEyebrow: { fontFamily: fonts.extrabold, fontSize: fontSize.caption - 1, color: 'rgba(255,255,255,0.9)', letterSpacing: 0.3 },
+  heroTitle: { fontFamily: fonts.black, fontSize: fontSize.title, color: colors.white, marginTop: 2 },
+  heroSub: { fontFamily: fonts.semibold, fontSize: fontSize.caption + 1, color: 'rgba(255,255,255,0.92)', marginTop: spacing.xs },
 
-  barTrack: { height: 8, borderRadius: radius.pill, backgroundColor: colors.surface, overflow: 'hidden' },
-  barFill: { height: '100%', borderRadius: radius.pill, backgroundColor: colors.primary },
-  classRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: spacing.sm },
-  classRowLabel: { flex: 1, fontSize: fontSize.caption, color: colors.text },
-  classRowValue: { fontSize: fontSize.caption, fontWeight: '700', color: colors.text },
+  stats: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md },
 
-  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  pill: { paddingVertical: 2, paddingHorizontal: spacing.sm, borderRadius: radius.pill, borderWidth: 1 },
-  pillNeutral: { backgroundColor: colors.surface, borderColor: colors.border },
-  pillCream: { backgroundColor: colors.cream, borderColor: colors.creamBorder },
-  pillMint: { backgroundColor: colors.mint, borderColor: colors.mintBorder },
-  pillText: { fontSize: fontSize.caption, fontWeight: '600', color: colors.text },
-
-  attendanceRow: { flexDirection: 'row', justifyContent: 'space-between' },
-  attendanceItem: { flex: 1, alignItems: 'center' },
-  attendanceCount: { fontSize: fontSize.title, fontWeight: '700', color: colors.text },
-
-  sectionTitle: { fontSize: fontSize.subtitle, fontWeight: '700', color: colors.text, marginTop: spacing.md, marginBottom: spacing.xs },
-  sectionHint: { fontSize: fontSize.caption, color: colors.textMuted, marginBottom: spacing.sm },
-  emptyText: { fontSize: fontSize.body, color: colors.textMuted, marginTop: spacing.xs },
-
-  weakCard: { backgroundColor: colors.cream, borderColor: colors.creamBorder },
-  weakItem: { fontSize: fontSize.caption, color: colors.text, marginTop: spacing.xs },
-  link: { fontSize: fontSize.caption, fontWeight: '700', color: colors.primaryDark, marginTop: spacing.sm },
-
-  gradeCard: { flexDirection: 'row', alignItems: 'center' },
-  gradeInfo: { flex: 1, marginRight: spacing.sm },
-  feedback: { fontSize: fontSize.caption, color: colors.text, fontStyle: 'italic', marginTop: spacing.xs },
-  scoreBadge: {
-    width: 48,
-    height: 48,
+  sectionRow: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.md },
+  sectionIcon: {
+    width: 26,
+    height: 26,
     borderRadius: radius.pill,
+    backgroundColor: colors.lavender,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1,
+    marginRight: spacing.sm,
   },
-  scorePass: { backgroundColor: colors.mint, borderColor: colors.mintBorder },
-  scoreLow: { backgroundColor: colors.background, borderColor: colors.danger },
-  scoreText: { fontSize: fontSize.subtitle, fontWeight: '700', color: colors.successDark },
+  sectionTitle: { fontFamily: fonts.extrabold, fontSize: fontSize.body + 1, color: colors.text },
+
+  classRow: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.sm + 2 },
+  classDot: { width: 10, height: 10, borderRadius: 5, marginRight: spacing.sm + 2 },
+  classText: { flex: 1 },
+  classTop: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: spacing.xs + 2 },
+  classLabel: { flex: 1, fontFamily: fonts.bold, fontSize: fontSize.caption + 1, color: colors.text },
+  classValue: { fontFamily: fonts.extrabold, fontSize: fontSize.caption + 1, color: colors.textMuted },
+
+  statusRow: { flexDirection: 'row', gap: spacing.sm },
+  statusBox: { flex: 1, alignItems: 'center', borderRadius: radius.md, paddingVertical: spacing.sm + 4, paddingHorizontal: 4 },
+  statusValue: { fontFamily: fonts.black, fontSize: fontSize.title, marginTop: 2 },
+  statusLabel: { fontFamily: fonts.bold, fontSize: fontSize.caption - 2, textAlign: 'center' },
+  attendanceShort: { fontFamily: fonts.black, fontSize: fontSize.caption },
+
+  heading: { fontFamily: fonts.black, fontSize: fontSize.subtitle + 1, color: colors.text, marginTop: spacing.sm, marginBottom: spacing.xs },
+  hint: { fontFamily: fonts.semibold, fontSize: fontSize.caption, color: colors.textMuted, marginBottom: spacing.sm },
+  empty: { fontFamily: fonts.semibold, fontSize: fontSize.body, color: colors.textMuted, marginTop: spacing.xs },
+
+  weak: { flexDirection: 'row', padding: 0, overflow: 'hidden' },
+  weakBar: { width: 5, backgroundColor: '#E0A000' },
+  weakBody: { flex: 1, padding: spacing.md },
+  weakSubject: { fontFamily: fonts.extrabold, fontSize: fontSize.caption - 1, color: colors.creamText },
+  weakTitle: { fontFamily: fonts.extrabold, fontSize: fontSize.body + 1, color: colors.text, marginTop: 1 },
+  weakItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: spacing.sm,
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: spacing.xs + 2,
+    borderRadius: radius.md,
+    backgroundColor: colors.cream,
+  },
+  weakItemText: { flex: 1, fontFamily: fonts.semibold, fontSize: fontSize.caption + 1, color: colors.text },
+  weakScore: { fontFamily: fonts.black, fontSize: fontSize.body, color: colors.danger },
+  weakLink: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: spacing.sm + 2 },
+  weakLinkText: { fontFamily: fonts.extrabold, fontSize: fontSize.caption + 1, color: colors.primaryDark },
+
+  allGood: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.xs },
+  allGoodText: { flex: 1, marginLeft: spacing.sm },
+  allGoodTitle: { fontFamily: fonts.black, fontSize: fontSize.body + 1, color: colors.text },
+  allGoodMessage: { fontFamily: fonts.regular, fontSize: fontSize.caption, color: colors.textMuted, marginTop: 2, lineHeight: 17 },
+
+  grade: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.xs, marginBottom: spacing.sm },
+  gradeInfo: { flex: 1, marginRight: spacing.sm },
+  gradeTitle: { fontFamily: fonts.extrabold, fontSize: fontSize.body, color: colors.text },
+  gradeMeta: { fontFamily: fonts.semibold, fontSize: fontSize.caption, color: colors.textMuted, marginTop: 2 },
+  gradeLate: { color: colors.danger },
+  feedbackRow: { flexDirection: 'row', gap: 5, marginTop: spacing.xs + 2 },
+  feedback: { flex: 1, fontFamily: fonts.regular, fontSize: fontSize.caption, color: colors.text, lineHeight: 17 },
+  score: { width: 50, height: 50, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+  scorePass: { backgroundColor: colors.mint },
+  scoreLow: { backgroundColor: colors.rose },
+  scoreText: { fontFamily: fonts.black, fontSize: fontSize.subtitle + 1, color: colors.successDark },
   scoreTextLow: { color: colors.danger },
 });
