@@ -1,23 +1,23 @@
-// Titik masuk aplikasi: memuat font, menahan splash sampai siap, lalu menampilkan navigasi.
-// Pemilik: PJ-1. Atur navigasi di src/navigation/, bukan di sini.
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import {
+  useFonts,
   Nunito_400Regular,
   Nunito_600SemiBold,
   Nunito_700Bold,
   Nunito_800ExtraBold,
   Nunito_900Black,
-  useFonts,
 } from '@expo-google-fonts/nunito';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import AppSplash from './src/components/AppSplash';
 import { AuthProvider } from './src/context/AuthContext';
 import RootNavigator from './src/navigation/RootNavigator';
 
-// Splash bawaan tetap tampil sampai font selesai dimuat (mencegah teks berkedip ganti font).
-SplashScreen.preventAutoHideAsync().catch(() => {});
+// Tahan splash bawaan sampai font siap, supaya tidak ada kedipan teks berfont salah.
+SplashScreen.preventAutoHideAsync();
 
+// Jangan menambah logika di sini — atur navigasi di src/navigation/ (PJ-1).
 export default function App() {
   const [fontsLoaded, fontError] = useFonts({
     Nunito_400Regular,
@@ -26,12 +26,12 @@ export default function App() {
     Nunito_800ExtraBold,
     Nunito_900Black,
   });
+  const [showSplash, setShowSplash] = useState(true);
   const ready = fontsLoaded || Boolean(fontError);
 
   useEffect(() => {
-    if (fontError) console.warn('[font] gagal memuat Nunito:', fontError.message);
-    if (ready) SplashScreen.hideAsync().catch(() => {});
-  }, [ready, fontError]);
+    if (ready) SplashScreen.hideAsync();
+  }, [ready]);
 
   if (!ready) return null;
 
@@ -41,6 +41,7 @@ export default function App() {
         <RootNavigator />
         <StatusBar style="dark" />
       </AuthProvider>
+      {showSplash ? <AppSplash onFinish={() => setShowSplash(false)} /> : null}
     </SafeAreaProvider>
   );
 }
