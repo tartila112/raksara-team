@@ -1,64 +1,127 @@
 // Pustaka Materi — daftar topik materi umum (mis. Sistem Operasi) untuk semua pengguna.
-// Pemilik: PJ-2.
+// Pemilik: PJ-2 (tampilan baru: PJ-1).
 // Siswa: tab "Pustaka". Guru: dari pintasan Beranda. Admin: tab "Pratinjau" (ikut melihat draf).
+// Tampilan: sapaan bersama maskot, kartu "Lanjutkan belajar", lalu rak topik 2 kolom bersampul.
 import { useCallback, useState } from 'react';
-import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
-import { AppTextInput, Badge, ChoiceChips, EmptyState, InfoBox, LoadingView, ProgressBar, Screen } from '../../components';
+import {
+  AppTextInput,
+  EmptyState,
+  InfoBox,
+  LoadingView,
+  Mascot,
+  ProgressBar,
+  Screen,
+  Sparkle,
+  TopicCover,
+} from '../../components';
 import { useAuth } from '../../context/AuthContext';
 import { ROUTES } from '../../navigation/routes';
 import { getLibraryTopics } from '../../services/pustaka';
-import { colors, fontSize, radius, spacing } from '../../theme';
-import { ContentCounts, formatPercent, pustakaStyles } from './PustakaParts';
+import { colors, fonts, fontSize, gradients, radius, shadow, spacing } from '../../theme';
+import { formatPercent } from './PustakaParts';
 
 const ALL = '__semua__';
 
-function TopicCard({ topic, number, highlight, onPress }) {
-  const progress = topic.itemCount ? topic.completedCount / topic.itemCount : 0;
-  const done = topic.itemCount > 0 && topic.completedCount === topic.itemCount;
-  const tone = done ? styles.cardDone : highlight ? styles.cardNext : styles.cardIdle;
+function topicMeta(topic) {
+  return [
+    topic.itemCount ? `${topic.itemCount} materi` : 'Belum ada materi',
+    topic.questionCount ? `${topic.questionCount} soal` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
 
+function CornerBadges({ topic, number }) {
+  const done = topic.itemCount > 0 && topic.completedCount === topic.itemCount;
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [styles.card, tone, pressed && pustakaStyles.pressed]}>
-      <View style={styles.cardTop}>
-        <View style={styles.cardNumber}>
-          <Text style={styles.cardNumberText}>{String(number).padStart(2, '0')}</Text>
+    <>
+      <View style={styles.numberPill}>
+        <Text style={styles.numberText}>{String(number).padStart(2, '0')}</Text>
+      </View>
+      {done ? (
+        <View style={styles.doneBadge} accessibilityLabel="Selesai">
+          <Ionicons name="checkmark" size={14} color={colors.white} />
         </View>
-        <View style={styles.cardText}>
-          <Text style={pustakaStyles.eyebrow} numberOfLines={1}>
-            {highlight ? 'LANJUTKAN BELAJAR' : topic.subject.toUpperCase()}
-          </Text>
-          <Text style={styles.cardTitle} numberOfLines={2}>
+      ) : !topic.is_published ? (
+        <View style={styles.draftBadge}>
+          <Text style={styles.draftText}>Draf</Text>
+        </View>
+      ) : null}
+    </>
+  );
+}
+
+// Kartu besar untuk topik yang sedang dipelajari.
+function FeaturedCard({ topic, number, onPress }) {
+  const progress = topic.itemCount ? topic.completedCount / topic.itemCount : 0;
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [styles.featured, pressed && styles.pressed]}>
+      <View style={styles.clipXl}>
+        <View>
+          <TopicCover title={topic.title} subject={topic.subject} height={126} />
+          <CornerBadges topic={topic} number={number} />
+        </View>
+        <View style={styles.featuredBody}>
+          <Text style={styles.featuredEyebrow}>{topic.subject.toUpperCase()}</Text>
+          <Text style={styles.featuredTitle} numberOfLines={2}>
             {topic.title}
           </Text>
+          <View style={styles.progressRow}>
+            <ProgressBar value={progress} height={7} style={styles.flex} />
+            <Text style={styles.progressText}>
+              {topic.completedCount}/{topic.itemCount}
+            </Text>
+          </View>
+          <LinearGradient colors={gradients.primary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.featuredButton}>
+            <Text style={styles.featuredButtonText}>{topic.completedCount ? 'Lanjutkan' : 'Mulai belajar'}</Text>
+            <Ionicons name="arrow-forward" size={16} color={colors.white} />
+          </LinearGradient>
         </View>
-        {!topic.is_published ? <Badge label="Draf" tone="cream" /> : null}
-        {done ? <Ionicons name="checkmark-circle" size={22} color={colors.successDark} /> : null}
       </View>
+    </Pressable>
+  );
+}
 
-      <ContentCounts typeCounts={topic.typeCounts} questionCount={topic.questionCount} style={styles.counts} />
-
-      {topic.itemCount ? (
-        <View style={styles.progressRow}>
-          <ProgressBar value={progress} height={6} style={styles.progressBar} />
-          <Text style={styles.progressText}>
-            {topic.completedCount}/{topic.itemCount}
-          </Text>
+// Kartu buku di rak 2 kolom.
+function BookCard({ topic, number, onPress }) {
+  const progress = topic.itemCount ? topic.completedCount / topic.itemCount : 0;
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [styles.book, pressed && styles.pressed]}>
+      <View style={styles.clipLg}>
+        <View>
+          <TopicCover title={topic.title} subject={topic.subject} height={92} />
+          <CornerBadges topic={topic} number={number} />
         </View>
-      ) : null}
-
-      {topic.attempt ? (
-        <Text style={styles.score}>
-          Skor latihan terbaik: <Text style={styles.scoreValue}>{formatPercent(topic.attempt.best_score)}</Text>
-        </Text>
-      ) : null}
+        <View style={styles.bookBody}>
+          <Text style={styles.bookEyebrow} numberOfLines={1}>
+            {topic.subject}
+          </Text>
+          <Text style={styles.bookTitle} numberOfLines={2}>
+            {topic.title}
+          </Text>
+          <Text style={styles.bookMeta} numberOfLines={1}>
+            {topicMeta(topic)}
+          </Text>
+          <View style={styles.flex} />
+          {topic.itemCount ? <ProgressBar value={progress} height={5} style={styles.bookBar} /> : null}
+          {topic.attempt ? (
+            <View style={styles.scoreRow}>
+              <Ionicons name="trophy" size={12} color="#E0A000" />
+              <Text style={styles.score}>Skor terbaik {formatPercent(topic.attempt.best_score)}</Text>
+            </View>
+          ) : null}
+        </View>
+      </View>
     </Pressable>
   );
 }
 
 export default function PustakaScreen({ navigation }) {
-  const { role } = useAuth();
+  const { role, profile } = useAuth();
   const [topics, setTopics] = useState(null);
   const [error, setError] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -66,9 +129,9 @@ export default function PustakaScreen({ navigation }) {
   const [subject, setSubject] = useState(ALL);
 
   const load = useCallback(async () => {
-    setError(null);
     try {
       setTopics(await getLibraryTopics());
+      setError(null);
     } catch (e) {
       setError(e.message);
       setTopics((current) => current ?? []);
@@ -91,6 +154,7 @@ export default function PustakaScreen({ navigation }) {
 
   const subjects = [...new Set(topics.map((topic) => topic.subject))];
   const keyword = query.trim().toLowerCase();
+  const filtering = Boolean(keyword) || subject !== ALL;
   const visible = topics.filter(
     (topic) =>
       (subject === ALL || topic.subject === subject) &&
@@ -100,30 +164,44 @@ export default function PustakaScreen({ navigation }) {
   const totalDone = topics.reduce((sum, topic) => sum + topic.completedCount, 0);
   // Topik yang disorot: topik pertama yang sudah dimulai tetapi belum selesai, atau topik pertama yang belum selesai.
   const unfinished = topics.filter((topic) => topic.itemCount && topic.completedCount < topic.itemCount);
-  const highlightId = (unfinished.find((topic) => topic.completedCount > 0) ?? unfinished[0])?.id;
+  const featured = role === 'admin' ? null : (unfinished.find((topic) => topic.completedCount > 0) ?? unfinished[0]);
+  const firstName = profile?.full_name?.split(' ')[0];
+
+  // Rak 2 kolom: [[a, b], [c, d], [e]]
+  const rows = [];
+  for (let i = 0; i < visible.length; i += 2) rows.push(visible.slice(i, i + 2));
+  const open = (topic) => navigation.navigate(ROUTES.DETAIL_TOPIK, { topicId: topic.id });
 
   return (
     <Screen edges={[]} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}>
-      <View style={styles.hero}>
-        <View style={styles.heroRow}>
-          <View style={styles.heroText}>
-            <Text style={styles.heroLabel}>Pustaka Materi</Text>
-            <Text style={styles.heroTitle}>Belajar mandiri, kapan saja</Text>
-            <Text style={styles.heroMeta}>
+      <LinearGradient colors={gradients.primary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+        <View style={[styles.circle, styles.circleBig]} />
+        <View style={[styles.circle, styles.circleSmall]} />
+        <Sparkle size={14} color="#FFFFFF" twinkle style={styles.sparkleA} />
+        <Sparkle size={10} color="#FFFFFF" twinkle style={styles.sparkleB} />
+        <View style={styles.heroText}>
+          <Text style={styles.heroHello}>{firstName ? `Hai, ${firstName}!` : 'Hai!'}</Text>
+          <Text style={styles.heroTitle}>Mau belajar apa hari ini?</Text>
+          <View style={styles.heroChip}>
+            <Ionicons name="library" size={12} color={colors.white} />
+            <Text style={styles.heroChipText}>
               {totalDone}/{totalItems} materi selesai
             </Text>
           </View>
-          <Ionicons name="library" size={36} color={colors.violet} />
+          <View style={styles.heroBar}>
+            <View style={[styles.heroBarFill, { width: `${totalItems ? (totalDone / totalItems) * 100 : 0}%` }]} />
+          </View>
         </View>
-        <ProgressBar value={totalItems ? totalDone / totalItems : 0} style={styles.heroBar} />
-      </View>
+        <Mascot size={112} mood="happy" style={styles.heroMascot} />
+      </LinearGradient>
 
       {role === 'admin' ? (
         <InfoBox
           tone="cream"
+          icon="eye"
           title="Pratinjau pengguna"
           message="Begini pustaka terlihat oleh siswa dan guru. Topik berlabel Draf hanya terlihat oleh pengelola."
-          style={styles.info}
+          style={styles.gap}
         />
       ) : null}
 
@@ -132,65 +210,170 @@ export default function PustakaScreen({ navigation }) {
       ) : null}
 
       {subjects.length > 1 ? (
-        <ChoiceChips
-          options={[{ value: ALL, label: 'Semua' }, ...subjects.map((value) => ({ value, label: value }))]}
-          value={subject}
-          onChange={setSubject}
-        />
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filterScroll} contentContainerStyle={styles.filters}>
+          {[{ value: ALL, label: 'Semua' }, ...subjects.map((value) => ({ value, label: value }))].map((option) => {
+            const selected = subject === option.value;
+            return (
+              <Pressable
+                key={option.value}
+                onPress={() => setSubject(option.value)}
+                accessibilityRole="button"
+                accessibilityState={{ selected }}
+              >
+                {selected ? (
+                  <LinearGradient colors={gradients.violet} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.chip}>
+                    <Text style={[styles.chipText, styles.chipTextActive]}>{option.label}</Text>
+                  </LinearGradient>
+                ) : (
+                  <View style={[styles.chip, styles.chipIdle]}>
+                    <Text style={styles.chipText}>{option.label}</Text>
+                  </View>
+                )}
+              </Pressable>
+            );
+          })}
+        </ScrollView>
       ) : null}
 
-      {error ? <Text style={pustakaStyles.error}>{error}</Text> : null}
+      {error ? <InfoBox tone="rose" message={error} style={styles.gap} /> : null}
 
       {topics.length === 0 ? (
         <EmptyState title="Pustaka masih kosong" message="Tim Raksara sedang menyiapkan materi. Cek lagi nanti, ya." />
       ) : visible.length === 0 ? (
         <EmptyState title="Topik tidak ditemukan" message="Coba kata kunci lain." />
       ) : (
-        visible.map((topic) => (
-          <TopicCard
-            key={topic.id}
-            topic={topic}
-            number={topics.indexOf(topic) + 1}
-            highlight={topic.id === highlightId}
-            onPress={() => navigation.navigate(ROUTES.DETAIL_TOPIK, { topicId: topic.id })}
-          />
-        ))
+        <>
+          {featured && !filtering ? (
+            <>
+              <Text style={styles.section}>Lanjutkan belajar</Text>
+              <FeaturedCard topic={featured} number={topics.indexOf(featured) + 1} onPress={() => open(featured)} />
+            </>
+          ) : null}
+
+          <Text style={styles.section}>{filtering ? `${visible.length} topik ditemukan` : 'Semua topik'}</Text>
+          {rows.map((row) => (
+            <View key={row[0].id} style={styles.row}>
+              {row.map((topic) => (
+                <BookCard key={topic.id} topic={topic} number={topics.indexOf(topic) + 1} onPress={() => open(topic)} />
+              ))}
+              {row.length === 1 ? <View style={styles.flex} /> : null}
+            </View>
+          ))}
+        </>
       )}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  hero: { backgroundColor: colors.periwinkle, borderRadius: radius.lg, padding: spacing.md + 4, marginBottom: spacing.lg },
-  heroRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  heroText: { flex: 1, paddingRight: spacing.sm },
-  heroLabel: { fontSize: fontSize.caption + 1, color: colors.primaryDark },
-  heroTitle: { fontSize: fontSize.title, fontWeight: '700', color: colors.text, marginTop: 2 },
-  heroMeta: { fontSize: fontSize.caption, color: colors.primaryDark, marginTop: spacing.xs },
-  heroBar: { marginTop: spacing.md, backgroundColor: 'rgba(255,255,255,0.7)' },
-  info: { marginBottom: spacing.md },
+  flex: { flex: 1 },
+  gap: { marginBottom: spacing.md },
+  pressed: { transform: [{ scale: 0.98 }] },
 
-  card: { borderRadius: radius.lg + 4, borderWidth: 1, padding: spacing.md, marginBottom: spacing.sm + 2 },
-  cardIdle: { backgroundColor: colors.background, borderColor: colors.lavenderBorder },
-  cardNext: { backgroundColor: colors.violetSoft, borderColor: colors.violetSoft },
-  cardDone: { backgroundColor: colors.mint, borderColor: colors.mint },
-  cardTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  cardNumber: {
-    width: 42,
-    height: 42,
-    borderRadius: radius.md,
-    backgroundColor: colors.background,
+  hero: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: radius.xl,
+    paddingVertical: spacing.lg,
+    paddingLeft: spacing.lg,
+    paddingRight: spacing.sm,
+    marginBottom: spacing.lg,
+    overflow: 'hidden',
+    ...shadow.strong,
+  },
+  circle: { position: 'absolute', borderRadius: radius.pill, backgroundColor: '#FFFFFF' },
+  circleBig: { width: 170, height: 170, right: -40, top: -60, opacity: 0.15 },
+  circleSmall: { width: 80, height: 80, left: -24, bottom: -36, opacity: 0.12 },
+  sparkleA: { position: 'absolute', top: spacing.md, right: 128 },
+  sparkleB: { position: 'absolute', bottom: spacing.lg, right: 22 },
+  heroText: { flex: 1, paddingRight: spacing.xs },
+  heroHello: { fontFamily: fonts.bold, fontSize: fontSize.body, color: 'rgba(255,255,255,0.92)' },
+  heroTitle: { fontFamily: fonts.black, fontSize: fontSize.title + 2, color: colors.white, marginTop: 2, lineHeight: 27 },
+  heroChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 4,
+    marginTop: spacing.sm + 2,
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: 3,
+    borderRadius: radius.pill,
+    backgroundColor: 'rgba(255,255,255,0.24)',
+  },
+  heroChipText: { fontFamily: fonts.extrabold, fontSize: fontSize.caption - 1, color: colors.white },
+  heroBar: { height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.3)', marginTop: spacing.sm, overflow: 'hidden' },
+  heroBarFill: { height: 6, borderRadius: 3, backgroundColor: colors.white },
+  heroMascot: { marginBottom: -spacing.md },
+
+  filterScroll: { flexGrow: 0, marginHorizontal: -spacing.lg, marginBottom: spacing.md },
+  filters: { gap: spacing.sm, paddingHorizontal: spacing.lg },
+  chip: { paddingVertical: spacing.xs + 3, paddingHorizontal: spacing.md, borderRadius: radius.pill },
+  chipIdle: { backgroundColor: colors.white, borderWidth: 1.5, borderColor: colors.lavenderBorder },
+  chipText: { fontFamily: fonts.bold, fontSize: fontSize.caption + 1, color: colors.text },
+  chipTextActive: { color: colors.white },
+
+  section: { fontFamily: fonts.black, fontSize: fontSize.subtitle + 1, color: colors.text, marginBottom: spacing.sm + 2 },
+
+  numberPill: {
+    position: 'absolute',
+    top: spacing.sm + 2,
+    left: spacing.sm + 2,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 2,
+    borderRadius: radius.pill,
+    backgroundColor: 'rgba(255,255,255,0.92)',
+  },
+  numberText: { fontFamily: fonts.black, fontSize: fontSize.caption, color: colors.text },
+  doneBadge: {
+    position: 'absolute',
+    top: spacing.sm + 2,
+    right: spacing.sm + 2,
+    width: 24,
+    height: 24,
+    borderRadius: radius.pill,
+    backgroundColor: colors.success,
+    borderWidth: 2,
+    borderColor: colors.white,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: spacing.xs,
   },
-  cardNumberText: { fontSize: fontSize.caption, fontWeight: '700', color: colors.violet },
-  cardText: { flex: 1 },
-  cardTitle: { fontSize: fontSize.subtitle + 1, fontWeight: '700', color: colors.text, marginTop: 2 },
-  counts: { marginTop: spacing.md },
+  draftBadge: {
+    position: 'absolute',
+    top: spacing.sm + 2,
+    right: spacing.sm + 2,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 2,
+    borderRadius: radius.pill,
+    backgroundColor: colors.cream,
+  },
+  draftText: { fontFamily: fonts.extrabold, fontSize: fontSize.caption - 1, color: colors.creamText },
+
+  featured: { borderRadius: radius.xl, backgroundColor: colors.white, marginBottom: spacing.lg, ...shadow.soft },
+  clipXl: { borderRadius: radius.xl, overflow: 'hidden' },
+  featuredBody: { padding: spacing.md },
+  featuredEyebrow: { fontFamily: fonts.extrabold, fontSize: fontSize.caption - 1, color: colors.primary, letterSpacing: 0.3 },
+  featuredTitle: { fontFamily: fonts.black, fontSize: fontSize.title, color: colors.text, marginTop: 2 },
   progressRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.sm + 2 },
-  progressBar: { flex: 1, backgroundColor: 'rgba(123,92,214,0.15)' },
-  progressText: { fontSize: fontSize.caption, fontWeight: '600', color: colors.text },
-  score: { fontSize: fontSize.caption, color: colors.textMuted, marginTop: spacing.sm },
-  scoreValue: { fontWeight: '700', color: colors.successDark },
+  progressText: { fontFamily: fonts.bold, fontSize: fontSize.caption, color: colors.textMuted },
+  featuredButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    marginTop: spacing.md,
+    paddingVertical: spacing.sm + 3,
+    borderRadius: radius.pill,
+  },
+  featuredButtonText: { fontFamily: fonts.extrabold, fontSize: fontSize.body, color: colors.white },
+
+  row: { flexDirection: 'row', gap: spacing.sm + 4, marginBottom: spacing.sm + 4 },
+  book: { flex: 1, borderRadius: radius.lg + 2, backgroundColor: colors.white, ...shadow.soft },
+  clipLg: { flex: 1, borderRadius: radius.lg + 2, overflow: 'hidden' },
+  bookBody: { flex: 1, padding: spacing.sm + 4, minHeight: 112 },
+  bookEyebrow: { fontFamily: fonts.bold, fontSize: fontSize.caption - 2, color: colors.primary },
+  bookTitle: { fontFamily: fonts.extrabold, fontSize: fontSize.body, color: colors.text, marginTop: 2, lineHeight: 19 },
+  bookMeta: { fontFamily: fonts.semibold, fontSize: fontSize.caption - 1, color: colors.textMuted, marginTop: spacing.xs },
+  bookBar: { marginTop: spacing.sm },
+  scoreRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: spacing.xs + 2 },
+  score: { fontFamily: fonts.bold, fontSize: fontSize.caption - 2, color: colors.textMuted },
 });

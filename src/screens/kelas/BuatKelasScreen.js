@@ -3,10 +3,10 @@
 // bisa juga dibuka dari Kelola Kelas: navigation.navigate(ROUTES.BUAT_KELAS).
 import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { AppTextInput, Button, InfoBox, Screen, SelectInput, StepHeader } from '../../components';
+import { AppTextInput, Button, Card, InfoBox, RoleArt, Screen, SelectInput, StepHeader } from '../../components';
 import { ROUTES } from '../../navigation/routes';
 import { createClass } from '../../services/kelas';
-import { colors, fontSize, spacing } from '../../theme';
+import { colors, fonts, fontSize, spacing } from '../../theme';
 
 const SUBJECTS = [
   'Informatika',
@@ -61,45 +61,46 @@ export default function BuatKelasScreen({ navigation }) {
   return (
     <Screen>
       <StepHeader step="Langkah 1 / 2" />
-      <Text style={styles.title}>Buat Kelas Pertama</Text>
+
+      <View style={styles.hero}>
+        <RoleArt variant="guru" size={88} />
+      </View>
+      <Text style={styles.title}>Buat Kelas</Text>
       <Text style={styles.subtitle}>Buat kelas agar materi, tugas, presensi, dan progres siswa tersusun rapi.</Text>
 
-      <AppTextInput
-        label="Nama kelas"
-        placeholder="Contoh: XI RPL-1"
-        value={name}
-        onChangeText={setName}
-        hint="Gunakan nama yang mudah dikenali siswa."
-        error={errors.name}
-      />
-      <SelectInput
-        label="Mata pelajaran"
-        placeholder="Pilih mata pelajaran"
-        value={subject}
-        options={SUBJECTS}
-        onChange={setSubject}
-        hint="Contoh: Sistem Operasi atau Informatika."
-        error={errors.subject}
-      />
-      <SelectInput
-        label="Tahun ajaran"
-        value={academicYear}
-        options={years.options}
-        onChange={setAcademicYear}
-        hint="Bisa diubah nanti dari pengaturan kelas."
-      />
+      <Card>
+        <AppTextInput
+          label="Nama kelas"
+          icon="school-outline"
+          placeholder="Contoh: XI RPL-1"
+          value={name}
+          onChangeText={setName}
+          hint="Gunakan nama yang mudah dikenali siswa."
+          error={errors.name}
+        />
+        <SelectInput
+          label="Mata pelajaran"
+          placeholder="Pilih mata pelajaran"
+          value={subject}
+          options={SUBJECTS}
+          onChange={setSubject}
+          error={errors.subject}
+        />
+        <SelectInput label="Tahun ajaran" value={academicYear} options={years.options} onChange={setAcademicYear} />
+      </Card>
 
       <InfoBox
+        tone="peach"
         title="Kode kelas dibuat otomatis"
         message="Setelah kelas dibuat, bagikan kode uniknya ke siswa agar mereka bisa bergabung."
       />
 
       <View style={styles.spacer} />
 
-      {errors.form ? <Text style={styles.formError}>{errors.form}</Text> : null}
-      <Button title="Buat Kelas" onPress={handleCreate} loading={submitting} style={styles.gap} />
+      {errors.form ? <InfoBox tone="rose" message={errors.form} style={styles.gap} /> : null}
+      <Button title="Buat Kelas" icon="arrow-forward" onPress={handleCreate} loading={submitting} style={styles.gap} />
       <Button
-        title="Sudah punya kelas? Lanjut ke Dashboard"
+        title="Lewati, ke Beranda"
         variant="secondary"
         onPress={() => navigation.reset({ index: 0, routes: [{ name: ROUTES.GURU_TABS }] })}
       />
@@ -108,9 +109,17 @@ export default function BuatKelasScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: fontSize.heading + 2, fontWeight: '700', color: colors.text },
-  subtitle: { fontSize: fontSize.body, color: colors.textMuted, lineHeight: 20, marginTop: spacing.sm, marginBottom: spacing.lg },
+  hero: { alignItems: 'center', marginBottom: spacing.md },
+  title: { fontFamily: fonts.black, fontSize: fontSize.heading + 2, color: colors.text, textAlign: 'center' },
+  subtitle: {
+    fontFamily: fonts.regular,
+    fontSize: fontSize.body,
+    color: colors.textMuted,
+    lineHeight: 21,
+    textAlign: 'center',
+    marginTop: spacing.xs,
+    marginBottom: spacing.lg,
+  },
   spacer: { flex: 1, minHeight: spacing.xl },
-  formError: { color: colors.danger, fontSize: fontSize.caption, textAlign: 'center', marginBottom: spacing.md },
   gap: { marginBottom: spacing.sm },
 });

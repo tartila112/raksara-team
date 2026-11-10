@@ -1,13 +1,32 @@
 // Kelola Pustaka (tab admin) — daftar topik: urutkan, terbitkan/draf, ubah, hapus, dan buat topik baru.
-// Pemilik: PJ-2.
+// Pemilik: PJ-2 (tampilan baru: PJ-1).
 import { useCallback, useState } from 'react';
 import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { Badge, Button, EmptyState, LoadingView, Screen } from '../../components';
+import { Ionicons } from '@expo/vector-icons';
+import { Button, EmptyState, InfoBox, LoadingView, Screen, StatTile, TopicCover } from '../../components';
 import { ROUTES } from '../../navigation/routes';
 import { deleteTopic, getManagedTopics, saveTopicOrder, updateTopic } from '../../services/pustaka';
-import { colors, fontSize, radius, spacing } from '../../theme';
-import { ContentCounts, IconButton, confirmAction, notify, pustakaStyles } from './PustakaParts';
+import { colors, fonts, fontSize, radius, shadow, spacing } from '../../theme';
+import { ContentCounts, IconButton, confirmAction, notify } from './PustakaParts';
+
+function StatusPill({ published, onPress, disabled }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      hitSlop={6}
+      accessibilityRole="button"
+      accessibilityLabel={published ? 'Jadikan draf' : 'Terbitkan topik'}
+      style={({ pressed }) => [styles.status, published ? styles.statusOn : styles.statusOff, pressed && styles.dimmed]}
+    >
+      <Ionicons name={published ? 'checkmark-circle' : 'eye-off'} size={13} color={published ? colors.successDark : colors.creamText} />
+      <Text style={[styles.statusText, { color: published ? colors.successDark : colors.creamText }]}>
+        {published ? 'Terbit' : 'Draf · terbitkan'}
+      </Text>
+    </Pressable>
+  );
+}
 
 export default function KelolaPustakaScreen({ navigation }) {
   const [topics, setTopics] = useState(null);
@@ -91,11 +110,12 @@ export default function KelolaPustakaScreen({ navigation }) {
   if (!topics) return <LoadingView />;
 
   const published = topics.filter((topic) => topic.is_published).length;
+  const itemTotal = topics.reduce((sum, topic) => sum + topic.itemCount, 0);
 
   return (
     <Screen edges={[]} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}>
-      <Button title="+ Buat Topik Baru" onPress={() => navigation.navigate(ROUTES.FORM_TOPIK)} style={styles.add} />
-      {error ? <Text style={pustakaStyles.error}>{error}</Text> : null}
+      <Button title="Buat Topik Baru" icon="add" onPress={() => navigation.navigate(ROUTES.FORM_TOPIK)} style={styles.add} />
+      {error ? <InfoBox tone="rose" message={error} style={styles.gap} /> : null}
 
       {topics.length === 0 ? (
         <EmptyState
@@ -104,53 +124,56 @@ export default function KelolaPustakaScreen({ navigation }) {
         />
       ) : (
         <>
-          <Text style={styles.hint}>
-            {published}/{topics.length} topik terbit. Urutan di bawah = urutan yang dilihat pengguna.
-          </Text>
+          <View style={styles.stats}>
+            <StatTile icon="checkmark-circle" value={published} label="Terbit" tone="mint" />
+            <StatTile icon="eye-off" value={topics.length - published} label="Draf" tone="cream" />
+            <StatTile icon="albums" value={itemTotal} label="Materi" tone="lavender" />
+          </View>
+          <Text style={styles.hint}>Urutan di bawah sama dengan urutan yang dilihat pengguna.</Text>
+
           {topics.map((topic, index) => (
             <Pressable
               key={topic.id}
               onPress={() => navigation.navigate(ROUTES.KELOLA_TOPIK, { topicId: topic.id })}
               accessibilityRole="button"
-              style={({ pressed }) => [styles.card, pressed && pustakaStyles.pressed]}
+              style={({ pressed }) => [styles.card, pressed && styles.pressed]}
             >
-              <View style={styles.cardTop}>
-                <View style={styles.cardText}>
-                  <Text style={pustakaStyles.eyebrow}>
-                    TOPIK {index + 1} · {topic.subject.toUpperCase()}
-                  </Text>
-                  <Text style={styles.cardTitle} numberOfLines={2}>
+              <View style={styles.clip}>
+                <View>
+                  <TopicCover title={topic.title} subject={topic.subject} height={86} />
+                  <View style={styles.numberPill}>
+                    <Text style={styles.numberText}>{String(index + 1).padStart(2, '0')}</Text>
+                  </View>
+                  <View style={styles.statusWrap}>
+                    <StatusPill published={topic.is_published} disabled={busy} onPress={() => togglePublish(topic)} />
+                  </View>
+                </View>
+
+                <View style={styles.body}>
+                  <Text style={styles.eyebrow}>{topic.subject.toUpperCase()}</Text>
+                  <Text style={styles.title} numberOfLines={2}>
                     {topic.title}
                   </Text>
-                </View>
-                <Pressable
-                  onPress={() => togglePublish(topic)}
-                  disabled={busy}
-                  hitSlop={6}
-                  accessibilityRole="button"
-                  accessibilityLabel={topic.is_published ? 'Jadikan draf' : 'Terbitkan topik'}
-                >
-                  <Badge label={topic.is_published ? 'Terbit' : 'Draf · terbitkan'} tone={topic.is_published ? 'mint' : 'cream'} />
-                </Pressable>
-              </View>
-              <ContentCounts typeCounts={topic.typeCounts} questionCount={topic.questionCount} style={styles.counts} />
-              <View style={styles.cardBottom}>
-                <Text style={styles.meta}>Ketuk untuk mengisi materi & soal</Text>
-                <View style={styles.actions}>
-                  <IconButton icon="arrow-up" label="Naikkan urutan" disabled={busy || index === 0} onPress={() => move(index, -1)} />
-                  <IconButton
-                    icon="arrow-down"
-                    label="Turunkan urutan"
-                    disabled={busy || index === topics.length - 1}
-                    onPress={() => move(index, 1)}
-                  />
-                  <IconButton
-                    icon="create-outline"
-                    label="Ubah topik"
-                    disabled={busy}
-                    onPress={() => navigation.navigate(ROUTES.FORM_TOPIK, { topicId: topic.id })}
-                  />
-                  <IconButton icon="trash-outline" label="Hapus topik" danger disabled={busy} onPress={() => confirmDelete(topic)} />
+                  <ContentCounts typeCounts={topic.typeCounts} questionCount={topic.questionCount} style={styles.counts} />
+                  <View style={styles.bottom}>
+                    <Text style={styles.meta}>Ketuk untuk mengisi materi & soal</Text>
+                    <View style={styles.actions}>
+                      <IconButton icon="arrow-up" label="Naikkan urutan" disabled={busy || index === 0} onPress={() => move(index, -1)} />
+                      <IconButton
+                        icon="arrow-down"
+                        label="Turunkan urutan"
+                        disabled={busy || index === topics.length - 1}
+                        onPress={() => move(index, 1)}
+                      />
+                      <IconButton
+                        icon="create-outline"
+                        label="Ubah topik"
+                        disabled={busy}
+                        onPress={() => navigation.navigate(ROUTES.FORM_TOPIK, { topicId: topic.id })}
+                      />
+                      <IconButton icon="trash-outline" label="Hapus topik" danger disabled={busy} onPress={() => confirmDelete(topic)} />
+                    </View>
+                  </View>
                 </View>
               </View>
             </Pressable>
@@ -162,29 +185,51 @@ export default function KelolaPustakaScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
+  gap: { marginBottom: spacing.md },
   add: { marginBottom: spacing.lg },
-  hint: { fontSize: fontSize.caption, color: colors.textMuted, marginBottom: spacing.sm },
-  card: {
-    borderWidth: 1,
-    borderColor: colors.lavenderBorder,
-    borderRadius: radius.lg,
-    padding: spacing.md,
-    marginBottom: spacing.sm + 2,
-    backgroundColor: colors.background,
+  pressed: { transform: [{ scale: 0.98 }] },
+  dimmed: { opacity: 0.6 },
+  stats: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md },
+  hint: { fontFamily: fonts.semibold, fontSize: fontSize.caption, color: colors.textMuted, marginBottom: spacing.sm + 2 },
+
+  card: { borderRadius: radius.xl, backgroundColor: colors.white, marginBottom: spacing.md, ...shadow.soft },
+  clip: { borderRadius: radius.xl, overflow: 'hidden' },
+  numberPill: {
+    position: 'absolute',
+    top: spacing.sm + 2,
+    left: spacing.sm + 2,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 2,
+    borderRadius: radius.pill,
+    backgroundColor: 'rgba(255,255,255,0.92)',
   },
-  cardTop: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
-  cardText: { flex: 1 },
-  cardTitle: { fontSize: fontSize.body + 2, fontWeight: '700', color: colors.text, marginTop: 2 },
+  numberText: { fontFamily: fonts.black, fontSize: fontSize.caption, color: colors.text },
+  statusWrap: { position: 'absolute', top: spacing.sm + 2, right: spacing.sm + 2 },
+  status: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: 4,
+    borderRadius: radius.pill,
+  },
+  statusOn: { backgroundColor: colors.mint },
+  statusOff: { backgroundColor: colors.cream },
+  statusText: { fontFamily: fonts.extrabold, fontSize: fontSize.caption - 1 },
+
+  body: { padding: spacing.md },
+  eyebrow: { fontFamily: fonts.extrabold, fontSize: fontSize.caption - 1, color: colors.primary, letterSpacing: 0.3 },
+  title: { fontFamily: fonts.black, fontSize: fontSize.subtitle + 1, color: colors.text, marginTop: 2 },
   counts: { marginTop: spacing.sm },
-  cardBottom: {
+  bottom: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     marginTop: spacing.md,
-    paddingTop: spacing.sm,
+    paddingTop: spacing.sm + 2,
     borderTopWidth: 1,
     borderTopColor: colors.border,
   },
-  meta: { flex: 1, fontSize: fontSize.caption - 1, color: colors.textMuted, paddingRight: spacing.sm },
-  actions: { flexDirection: 'row', gap: spacing.xs },
+  meta: { flex: 1, fontFamily: fonts.semibold, fontSize: fontSize.caption - 1, color: colors.textMuted, paddingRight: spacing.sm },
+  actions: { flexDirection: 'row', gap: spacing.xs + 2 },
 });

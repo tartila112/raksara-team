@@ -1,23 +1,18 @@
+// Anggota Kelas — guru melihat, mencari, dan mengeluarkan siswa dari satu kelas.
+// Pemilik: PJ-1 (Annisa).
+// Dibuka dari Kelola Kelas: navigation.navigate(ROUTES.ANGGOTA_KELAS, { classId, className, classCode })
 import { useCallback, useState } from 'react';
-import { Alert, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, RefreshControl, Share, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { AppTextInput, Card, EmptyState, InfoBox, LoadingView } from '../../components';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Ionicons } from '@expo/vector-icons';
+import { AppTextInput, Avatar, Card, EmptyState, InfoBox, LoadingView, Screen } from '../../components';
 import { ROUTES } from '../../navigation/routes';
 import { getClassMembers, removeClassMember } from '../../services/kelas';
-import { colors, fontSize, radius, spacing } from '../../theme';
+import { colors, fonts, fontSize, gradients, radius, shadow, spacing } from '../../theme';
 
 function formatJoinedDate(isoString) {
   return new Date(isoString).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
-}
-
-// Inisial untuk lingkaran avatar: 'Siti Nurhaliza' → 'SN'
-function initials(name) {
-  return name
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((word) => word[0].toUpperCase())
-    .join('');
 }
 
 export default function AnggotaKelasScreen({ navigation, route }) {
@@ -29,9 +24,9 @@ export default function AnggotaKelasScreen({ navigation, route }) {
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
-    setError(null);
     try {
       setMembers(await getClassMembers(classId));
+      setError(null);
     } catch (e) {
       setError(e.message);
     }
@@ -81,9 +76,9 @@ export default function AnggotaKelasScreen({ navigation, route }) {
 
   if (!classId) {
     return (
-      <View style={styles.content}>
+      <Screen edges={['bottom']}>
         <EmptyState title="Kelas tidak ditemukan" message="Buka layar ini dari tab Kelas." />
-      </View>
+      </Screen>
     );
   }
 
@@ -98,29 +93,31 @@ export default function AnggotaKelasScreen({ navigation, route }) {
     : all;
 
   return (
-    <ScrollView
-      contentContainerStyle={styles.content}
-      keyboardShouldPersistTaps="handled"
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}
-    >
-      <Text style={styles.title}>{className ?? 'Anggota Kelas'}</Text>
-      <Text style={styles.subtitle}>{all.length} siswa terdaftar</Text>
+    <Screen edges={['bottom']} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}>
+      <LinearGradient colors={gradients.primary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+        <View style={styles.heroText}>
+          <Text style={styles.heroTitle} numberOfLines={1}>
+            {className ?? 'Anggota Kelas'}
+          </Text>
+          <Text style={styles.heroSub}>{all.length} siswa terdaftar</Text>
+        </View>
+        {classCode ? (
+          <Pressable
+            onPress={shareCode}
+            style={({ pressed }) => [styles.codePill, pressed && styles.pressed]}
+            accessibilityRole="button"
+            accessibilityLabel="Bagikan kode kelas"
+          >
+            <Text style={styles.codeText}>{classCode}</Text>
+            <Ionicons name="share-social" size={14} color={colors.primaryDark} />
+          </Pressable>
+        ) : null}
+      </LinearGradient>
 
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? <InfoBox tone="rose" message={error} style={styles.gap} /> : null}
 
       {all.length === 0 && !error ? (
-        <>
-          <EmptyState title="Belum ada siswa" message="Siswa muncul di sini setelah bergabung dengan kode kelas." />
-          {classCode ? (
-            <Pressable onPress={shareCode} accessibilityRole="button">
-              <InfoBox
-                tone="lavender"
-                title={`Kode kelas: ${classCode}`}
-                message="Tekan di sini untuk membagikan kode ke siswa."
-              />
-            </Pressable>
-          ) : null}
-        </>
+        <EmptyState title="Belum ada siswa" message="Siswa muncul di sini setelah bergabung dengan kode kelas. Tekan kode di atas untuk membagikannya." />
       ) : null}
 
       {all.length > 0 ? (
@@ -151,9 +148,7 @@ export default function AnggotaKelasScreen({ navigation, route }) {
             accessibilityRole="button"
             accessibilityHint="Membuka riwayat presensi siswa"
           >
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>{initials(student.full_name)}</Text>
-            </View>
+            <Avatar name={student.full_name} size={42} />
             <View style={styles.infoText}>
               <Text style={styles.name} numberOfLines={1}>
                 {student.full_name}
@@ -161,38 +156,62 @@ export default function AnggotaKelasScreen({ navigation, route }) {
               <Text style={styles.meta} numberOfLines={1}>
                 {[student.nis ? `NIS ${student.nis}` : null, student.class_name].filter(Boolean).join(' · ') || '-'}
               </Text>
-              <Text style={styles.meta}>Bergabung {formatJoinedDate(joinedAt)}</Text>
+              <Text style={styles.metaSmall}>Bergabung {formatJoinedDate(joinedAt)}</Text>
             </View>
           </Pressable>
-          <Pressable onPress={() => handleRemove(student)} hitSlop={8} accessibilityRole="button">
-            <Text style={styles.removeText}>Keluarkan</Text>
+          <Pressable
+            onPress={() => handleRemove(student)}
+            hitSlop={8}
+            style={styles.removeButton}
+            accessibilityRole="button"
+            accessibilityLabel={`Keluarkan ${student.full_name}`}
+          >
+            <Ionicons name="person-remove-outline" size={16} color={colors.danger} />
           </Pressable>
         </Card>
       ))}
-    </ScrollView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { flexGrow: 1, padding: spacing.lg, backgroundColor: colors.background },
-  title: { fontSize: fontSize.heading, fontWeight: '700', color: colors.text },
-  subtitle: { fontSize: fontSize.body, color: colors.textMuted, marginTop: spacing.xs, marginBottom: spacing.lg },
-  error: { color: colors.danger, fontSize: fontSize.caption, marginBottom: spacing.md },
+  gap: { marginBottom: spacing.md },
+  pressed: { opacity: 0.8 },
 
-  card: { flexDirection: 'row', alignItems: 'center' },
-  info: { flex: 1, flexDirection: 'row', alignItems: 'center', marginRight: spacing.sm },
-  avatar: {
-    width: 40,
-    height: 40,
+  hero: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: radius.xl,
+    padding: spacing.lg,
+    marginBottom: spacing.md,
+    ...shadow.strong,
+  },
+  heroText: { flex: 1, marginRight: spacing.sm },
+  heroTitle: { fontFamily: fonts.black, fontSize: fontSize.title + 1, color: colors.white },
+  heroSub: { fontFamily: fonts.semibold, fontSize: fontSize.caption + 1, color: 'rgba(255,255,255,0.9)', marginTop: 2 },
+  codePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: spacing.md - 2,
+    paddingVertical: spacing.sm,
     borderRadius: radius.pill,
+    backgroundColor: colors.white,
+  },
+  codeText: { fontFamily: fonts.black, fontSize: fontSize.body, color: colors.primaryDark, letterSpacing: 1.5 },
+
+  card: { flexDirection: 'row', alignItems: 'center', padding: spacing.md - 2, marginBottom: spacing.sm + 2 },
+  info: { flex: 1, flexDirection: 'row', alignItems: 'center', marginRight: spacing.sm },
+  infoText: { flex: 1, marginLeft: spacing.md },
+  name: { fontFamily: fonts.extrabold, fontSize: fontSize.body, color: colors.text },
+  meta: { fontFamily: fonts.regular, fontSize: fontSize.caption, color: colors.textMuted, marginTop: 2 },
+  metaSmall: { fontFamily: fonts.regular, fontSize: fontSize.caption - 1, color: colors.textMuted, marginTop: 1 },
+  removeButton: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.pill,
+    backgroundColor: colors.rose,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: spacing.md,
-    backgroundColor: colors.lavender,
   },
-  avatarText: { fontSize: fontSize.body, fontWeight: '700', color: colors.primaryDark },
-  infoText: { flex: 1 },
-  name: { fontSize: fontSize.body, fontWeight: '700', color: colors.text },
-  meta: { fontSize: fontSize.caption, color: colors.textMuted, marginTop: 2 },
-  removeText: { fontSize: fontSize.caption, fontWeight: '700', color: colors.danger },
 });

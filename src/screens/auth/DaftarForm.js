@@ -3,11 +3,12 @@
 // dan dipakai untuk login, jadi ditambahkan sebagai input kedua.
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { AppTextInput, Button, Illustration, Logo, Screen } from '../../components';
+import { Ionicons } from '@expo/vector-icons';
+import { AppTextInput, Button, Card, Illustration, InfoBox, Screen, StepHeader } from '../../components';
 import { useAuth } from '../../context/AuthContext';
 import { ROUTES } from '../../navigation/routes';
 import { signUp } from '../../services/auth';
-import { colors, fontSize, spacing } from '../../theme';
+import { colors, fonts, fontSize, radius, spacing } from '../../theme';
 
 const COPY = {
   siswa: {
@@ -34,6 +35,17 @@ function validate(form, idLabel) {
   if (form.password.length < 6) errors.password = 'Password minimal 6 karakter.';
   if (form.confirmPassword !== form.password) errors.confirmPassword = 'Konfirmasi password tidak sama.';
   return errors;
+}
+
+function SectionTitle({ icon, children }) {
+  return (
+    <View style={styles.sectionRow}>
+      <View style={styles.sectionIcon}>
+        <Ionicons name={icon} size={14} color={colors.primary} />
+      </View>
+      <Text style={styles.sectionTitle}>{children}</Text>
+    </View>
+  );
 }
 
 export default function DaftarForm({ role, navigation }) {
@@ -84,33 +96,74 @@ export default function DaftarForm({ role, navigation }) {
 
   return (
     <Screen>
-      <Logo style={styles.logo} />
+      <StepHeader />
+      <Illustration variant={role} height={140} />
+
       <Text style={styles.title}>{copy.title}</Text>
       <Text style={styles.subtitle}>{copy.subtitle}</Text>
-      <Illustration variant={role} style={styles.illustration} />
 
-      <AppTextInput icon="person-outline" placeholder="Nama Lengkap" autoCapitalize="words" {...field('fullName')} />
-      <AppTextInput icon="card-outline" placeholder={copy.idLabel} keyboardType="number-pad" {...field('identityNumber')} />
-      <AppTextInput
-        icon="mail-outline"
-        placeholder="Email"
-        keyboardType="email-address"
-        autoCapitalize="none"
-        autoCorrect={false}
-        {...field('email')}
-      />
-      <AppTextInput icon="call-outline" placeholder="Nomor HP" keyboardType="phone-pad" {...field('phone')} />
-      <AppTextInput icon="lock-closed-outline" placeholder="Password" secure {...field('password')} />
-      <AppTextInput icon="lock-closed-outline" placeholder="Konfirmasi Password" secure {...field('confirmPassword')} />
+      <Card>
+        <SectionTitle icon="person">Data diri</SectionTitle>
+        <AppTextInput
+          label="Nama lengkap"
+          icon="person-outline"
+          placeholder="Nama sesuai data sekolah"
+          autoCapitalize="words"
+          {...field('fullName')}
+        />
+        <AppTextInput
+          label={copy.idLabel}
+          icon="card-outline"
+          placeholder={`Nomor ${copy.idLabel}`}
+          keyboardType="number-pad"
+          hint="Dipakai untuk masuk selain email."
+          {...field('identityNumber')}
+        />
+        <AppTextInput
+          label="Email"
+          icon="mail-outline"
+          placeholder="nama@email.com"
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoCorrect={false}
+          {...field('email')}
+        />
+        <AppTextInput
+          label="Nomor HP"
+          icon="call-outline"
+          placeholder="081234567890"
+          keyboardType="phone-pad"
+          {...field('phone')}
+        />
+      </Card>
 
-      {errors.form ? <Text style={styles.formError}>{errors.form}</Text> : null}
+      <Card>
+        <SectionTitle icon="shield-checkmark">Keamanan akun</SectionTitle>
+        <AppTextInput
+          label="Password"
+          icon="lock-closed-outline"
+          placeholder="Minimal 6 karakter"
+          secure
+          {...field('password')}
+        />
+        <AppTextInput
+          label="Konfirmasi password"
+          icon="lock-closed-outline"
+          placeholder="Ketik ulang password"
+          secure
+          {...field('confirmPassword')}
+          onSubmitEditing={handleSubmit}
+        />
+      </Card>
 
-      <Button title="Daftar" onPress={handleSubmit} loading={submitting} />
+      {errors.form ? <InfoBox tone="rose" message={errors.form} style={styles.formError} /> : null}
+
+      <Button title="Buat Akun" icon="arrow-forward" onPress={handleSubmit} loading={submitting} />
 
       <View style={styles.footer}>
-        <Text style={styles.small}>Sudah punya akun? </Text>
+        <Text style={styles.footerText}>Sudah punya akun? </Text>
         <Pressable hitSlop={8} onPress={() => navigation.navigate(ROUTES.LOGIN, { role })}>
-          <Text style={[styles.small, styles.bold]}>Masuk</Text>
+          <Text style={styles.footerLink}>Masuk</Text>
         </Pressable>
       </View>
     </Screen>
@@ -118,19 +171,38 @@ export default function DaftarForm({ role, navigation }) {
 }
 
 const styles = StyleSheet.create({
-  logo: { alignSelf: 'center', marginBottom: spacing.lg },
-  title: { fontSize: fontSize.title, fontWeight: '700', color: colors.primaryDark, textAlign: 'center' },
+  title: {
+    fontFamily: fonts.black,
+    fontSize: fontSize.heading,
+    color: colors.text,
+    textAlign: 'center',
+    marginTop: spacing.lg,
+  },
   subtitle: {
-    fontSize: fontSize.caption + 1,
+    fontFamily: fonts.regular,
+    fontSize: fontSize.body,
     color: colors.textMuted,
     textAlign: 'center',
-    marginTop: spacing.sm,
-    marginHorizontal: spacing.lg,
-    lineHeight: 19,
+    lineHeight: 21,
+    marginTop: spacing.xs,
+    marginBottom: spacing.lg,
+    marginHorizontal: spacing.md,
   },
-  illustration: { marginVertical: spacing.lg },
-  formError: { color: colors.danger, fontSize: fontSize.caption, textAlign: 'center', marginBottom: spacing.md },
-  footer: { flexDirection: 'row', justifyContent: 'center', marginTop: spacing.lg },
-  small: { fontSize: fontSize.caption, color: colors.textMuted },
-  bold: { fontWeight: '700', color: colors.text },
+
+  sectionRow: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.md },
+  sectionIcon: {
+    width: 26,
+    height: 26,
+    borderRadius: radius.pill,
+    backgroundColor: colors.lavender,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: spacing.sm,
+  },
+  sectionTitle: { fontFamily: fonts.extrabold, fontSize: fontSize.body + 1, color: colors.text },
+
+  formError: { marginBottom: spacing.md },
+  footer: { flexDirection: 'row', justifyContent: 'center', marginTop: spacing.lg, marginBottom: spacing.sm },
+  footerText: { fontFamily: fonts.regular, fontSize: fontSize.caption + 1, color: colors.textMuted },
+  footerLink: { fontFamily: fonts.extrabold, fontSize: fontSize.caption + 1, color: colors.primaryDark },
 });

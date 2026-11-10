@@ -1,4 +1,5 @@
 // Pilihan kelas untuk layar guru (Kelola Materi, Pilih Tugas Penilaian). Pemilik: PJ-2.
+// Pakai bersama <ClassPicker classes={classes} classId={classId} onChange={setClassId} />.
 // Kelas terakhir yang dipilih diingat selama aplikasi terbuka, supaya tidak perlu memilih ulang
 // saat pindah tab. Memuat ulang daftar kelas setiap layar mendapat fokus.
 import { useCallback, useState } from 'react';
@@ -52,5 +53,5 @@ export default function useTeachingClass() {
     },
   };
 
-  return { classes, classId, kelas, loading: classes === null, error, reload, selectProps };
+  return { classes, classId, setClassId, kelas, loading: classes === null, error, reload, selectProps };
 }

@@ -1,11 +1,12 @@
-// Judul dan subjudul di bagian atas layar. Pemilik: PJ-4.
+// Judul dan subjudul di bagian atas isi layar. Pemilik: PJ-4 (tampilan baru: PJ-1).
+// Di layar yang sudah punya header navigasi, cukup isi subtitle (judul sudah ada di header).
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, fontSize, spacing } from '../theme';
+import { colors, fonts, fontSize, spacing } from '../theme';
 
-export default function ScreenHeader({ title, subtitle }) {
+export default function ScreenHeader({ title, subtitle, style }) {
   return (
-    <View style={styles.wrapper}>
-      <Text style={styles.title}>{title}</Text>
+    <View style={[styles.wrapper, style]}>
+      {title ? <Text style={styles.title}>{title}</Text> : null}
       {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
     </View>
   );
@@ -13,6 +14,6 @@ export default function ScreenHeader({ title, subtitle }) {
 
 const styles = StyleSheet.create({
   wrapper: { marginBottom: spacing.lg },
-  title: { fontSize: fontSize.heading, fontWeight: '700', color: colors.text },
-  subtitle: { fontSize: fontSize.body, color: colors.textMuted, marginTop: spacing.xs },
+  title: { fontFamily: fonts.black, fontSize: fontSize.heading, color: colors.text },
+  subtitle: { fontFamily: fonts.regular, fontSize: fontSize.body, color: colors.textMuted, marginTop: spacing.xs, lineHeight: 21 },
 });

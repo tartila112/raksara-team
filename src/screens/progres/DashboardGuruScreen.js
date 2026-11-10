@@ -1,58 +1,43 @@
+// Beranda Guru — sapaan, pengumpulan yang perlu dinilai, pintasan, presensi terakhir,
+// dan jadwal mengajar hari ini.
+// Pemilik: PJ-1 (Annisa).
 import { useCallback, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
-import { Button, Card, LoadingView } from '../../components';
+import {
+  Button,
+  Card,
+  EmptyNote,
+  HomeHero,
+  HeroChip,
+  InfoBox,
+  LoadingView,
+  Mascot,
+  QuickActions,
+  ScheduleItem,
+  Screen,
+  SectionHeader,
+} from '../../components';
 import { useAuth } from '../../context/AuthContext';
 import { ROUTES } from '../../navigation/routes';
 import {
   ATTENDANCE_STATUSES,
   formatDateTime,
   formatSessionDate,
-  formatTime,
   getMySchedules,
   todayDayOfWeek,
 } from '../../services/administrasi';
 import { getTeachingClassesWithCounts } from '../../services/kelas';
 import { getTeacherOverview } from '../../services/progres';
-import { colors, fontSize, radius, spacing } from '../../theme';
+import { colors, fonts, fontSize, radius, shadow, spacing } from '../../theme';
+import { ATTENDANCE_TONES } from '../../theme/tones';
 
-const SHORTCUTS = [
-  { label: 'Kelola Jadwal', icon: 'calendar-outline', route: ROUTES.KELOLA_JADWAL },
-  { label: 'Buat Pengumuman', icon: 'megaphone-outline', route: ROUTES.BUAT_PENGUMUMAN },
-  { label: 'Pengumuman', icon: 'notifications-outline', route: ROUTES.PENGUMUMAN },
-  { label: 'Rekap Kelas', icon: 'document-text-outline', route: ROUTES.REKAP },
-  { label: 'Pustaka Materi', icon: 'library-outline', route: ROUTES.PUSTAKA },
-];
-
-function greeting(now = new Date()) {
-  const hour = now.getHours();
-  if (hour < 11) return 'Selamat pagi';
-  if (hour < 15) return 'Selamat siang';
-  if (hour < 18) return 'Selamat sore';
-  return 'Selamat malam';
-}
-
-function SectionHeader({ title, actionLabel, onAction }) {
-  return (
-    <View style={styles.sectionHeader}>
-      <Text style={styles.sectionTitle}>{title}</Text>
-      {onAction ? (
-        <Pressable onPress={onAction} hitSlop={8} accessibilityRole="button">
-          <Text style={styles.link}>{actionLabel ?? 'Lihat semua'}</Text>
-        </Pressable>
-      ) : null}
-    </View>
-  );
-}
-
-function StatBox({ label, value, tone }) {
-  return (
-    <View style={[styles.stat, tone]}>
-      <Text style={styles.statValue}>{value}</Text>
-      <Text style={styles.statLabel}>{label}</Text>
-    </View>
-  );
+// "Annisa Fitriani" → "AF"
+function initials(name) {
+  const parts = (name ?? '').trim().split(/\s+/).filter(Boolean);
+  return parts.length ? (parts[0][0] + (parts[1]?.[0] ?? '')).toUpperCase() : '?';
 }
 
 export default function DashboardGuruScreen({ navigation }) {
@@ -62,7 +47,6 @@ export default function DashboardGuruScreen({ navigation }) {
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
-    setError(null);
     try {
       const [classes, overview, schedules] = await Promise.all([
         getTeachingClassesWithCounts(),
@@ -71,6 +55,7 @@ export default function DashboardGuruScreen({ navigation }) {
       ]);
       const today = todayDayOfWeek();
       setData({ classes, overview, todaySchedules: schedules.filter((item) => item.day_of_week === today) });
+      setError(null);
     } catch (e) {
       setError(e.message);
     }
@@ -96,96 +81,104 @@ export default function DashboardGuruScreen({ navigation }) {
   const toGrade = data?.overview.toGrade ?? [];
   const session = data?.overview.latestSession;
 
-  return (
-    <ScrollView
-      contentContainerStyle={styles.content}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}
-    >
-      {/* Sapaan + tombol profil */}
-      <View style={styles.hero}>
-        <View style={styles.heroText}>
-          <Text style={styles.greeting}>{greeting()},</Text>
-          <Text style={styles.name} numberOfLines={1}>
-            {firstName} 👋
-          </Text>
-          <Text style={styles.date}>
-            {new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
-          </Text>
-        </View>
-        <Pressable
-          onPress={() => navigation.navigate(ROUTES.PROFIL)}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel="Buka profil"
-        >
-          <Ionicons name="person-circle-outline" size={40} color={colors.primaryDark} />
-        </Pressable>
-      </View>
+  const quickActions = [
+    { key: 'presensi', label: 'Catat Presensi', icon: 'checkbox', tone: 'mint', onPress: () => navigation.navigate(ROUTES.PRESENSI) },
+    { key: 'jadwal', label: 'Kelola Jadwal', icon: 'calendar', tone: 'sky', onPress: () => navigation.navigate(ROUTES.KELOLA_JADWAL) },
+    { key: 'buat-pengumuman', label: 'Buat Pengumuman', icon: 'megaphone', tone: 'peach', onPress: () => navigation.navigate(ROUTES.BUAT_PENGUMUMAN) },
+    { key: 'pengumuman', label: 'Pengumuman', icon: 'notifications', tone: 'rose', onPress: () => navigation.navigate(ROUTES.PENGUMUMAN) },
+    { key: 'rekap', label: 'Rekap Kelas', icon: 'bar-chart', tone: 'lavender', onPress: () => navigation.navigate(ROUTES.REKAP) },
+    { key: 'pustaka', label: 'Pustaka Materi', icon: 'library', tone: 'cream', onPress: () => navigation.navigate(ROUTES.PUSTAKA) },
+  ];
 
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+  return (
+    <Screen edges={['top']} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}>
+      <HomeHero name={firstName} mood="wink">
+        <HeroChip label={`${classes.length} kelas`} />
+        <HeroChip label={`${totalStudents} siswa`} />
+        {data?.todaySchedules.length ? <HeroChip label={`${data.todaySchedules.length} jadwal hari ini`} /> : null}
+      </HomeHero>
+
+      {error ? <InfoBox tone="rose" message={error} style={styles.topGap} /> : null}
 
       {data && classes.length === 0 ? (
-        <Card style={styles.emptyCard}>
+        <Card style={styles.topGap}>
           <Text style={styles.cardTitle}>Kamu belum punya kelas</Text>
           <Text style={styles.meta}>Buat kelas, lalu bagikan kodenya agar siswa bisa bergabung.</Text>
-          <Button title="Buat Kelas" onPress={() => navigation.navigate(ROUTES.BUAT_KELAS)} style={styles.topGap} />
+          <Button
+            title="Buat Kelas"
+            icon="arrow-forward"
+            onPress={() => navigation.navigate(ROUTES.BUAT_KELAS)}
+            style={styles.topGap}
+          />
         </Card>
       ) : null}
 
-      {/* Ringkasan */}
+      {/* Perlu dinilai — dibuat menonjol karena paling sering ditunggu siswa */}
       {data ? (
-        <View style={styles.stats}>
-          <StatBox label="Kelas" value={classes.length} tone={styles.statLavender} />
-          <StatBox label="Siswa" value={totalStudents} tone={styles.statMint} />
-          <StatBox label="Perlu dinilai" value={toGrade.length} tone={toGrade.length ? styles.statCream : styles.statNeutral} />
-        </View>
+        toGrade.length ? (
+          <LinearGradient
+            colors={['#FFF1DE', '#FFE4EF']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={[styles.gradeCard, styles.topGap]}
+          >
+            <View style={styles.gradeHead}>
+              <View style={styles.gradeCount}>
+                <Text style={styles.gradeNumber}>{toGrade.length}</Text>
+              </View>
+              <View style={styles.gradeText}>
+                <Text style={styles.gradeTitle}>Pengumpulan perlu dinilai</Text>
+                <Text style={styles.meta}>Siswa menunggu nilai dan umpan balikmu.</Text>
+              </View>
+            </View>
+
+            {toGrade.slice(0, 3).map((item) => (
+              <Card
+                key={item.id}
+                style={styles.gradeRow}
+                onPress={() => navigation.navigate(ROUTES.DETAIL_PENILAIAN, { submissionId: item.id })}
+              >
+                <View style={styles.avatar}>
+                  <Text style={styles.avatarText}>{initials(item.student?.full_name)}</Text>
+                </View>
+                <View style={styles.rowInfo}>
+                  <Text style={styles.cardTitle} numberOfLines={1}>
+                    {item.student?.full_name}
+                  </Text>
+                  <Text style={styles.meta} numberOfLines={1}>
+                    {item.assignment?.title} · {item.assignment?.class?.name}
+                  </Text>
+                  <Text style={styles.metaSmall}>Dikumpulkan {formatDateTime(item.submitted_at)}</Text>
+                </View>
+                <View style={styles.gradeGo}>
+                  <Ionicons name="create-outline" size={16} color={colors.white} />
+                </View>
+              </Card>
+            ))}
+
+            <Button
+              title={toGrade.length > 3 ? `Lihat semua (${toGrade.length})` : 'Buka daftar penilaian'}
+              variant="secondary"
+              icon="arrow-forward"
+              onPress={() => navigation.navigate(ROUTES.PILIH_TUGAS_PENILAIAN)}
+              style={styles.gradeButton}
+            />
+          </LinearGradient>
+        ) : (
+          <Card style={[styles.allDone, styles.topGap]}>
+            <Mascot size={64} mood="celebrate" animated={false} />
+            <View style={styles.rowInfo}>
+              <Text style={styles.cardTitle}>Semua pengumpulan sudah dinilai</Text>
+              <Text style={styles.meta}>Pengumpulan baru akan muncul di sini.</Text>
+            </View>
+          </Card>
+        )
       ) : null}
 
-      {/* Pintasan */}
-      <View style={styles.shortcuts}>
-        {SHORTCUTS.map((item) => (
-          <Pressable
-            key={item.route}
-            onPress={() => navigation.navigate(item.route)}
-            accessibilityRole="button"
-            style={({ pressed }) => [styles.shortcut, pressed && styles.pressed]}
-          >
-            <Ionicons name={item.icon} size={22} color={colors.primaryDark} />
-            <Text style={styles.shortcutLabel}>{item.label}</Text>
-          </Pressable>
-        ))}
-      </View>
-
-      {/* Perlu dinilai */}
-      <SectionHeader
-        title="Perlu dinilai"
-        onAction={toGrade.length ? () => navigation.navigate(ROUTES.PILIH_TUGAS_PENILAIAN) : null}
-      />
-      {toGrade.length ? (
-        toGrade.slice(0, 3).map((item) => (
-          <Card
-            key={item.id}
-            style={styles.row}
-            onPress={() => navigation.navigate(ROUTES.DETAIL_PENILAIAN, { submissionId: item.id })}
-          >
-            <View style={styles.rowInfo}>
-              <Text style={styles.cardTitle} numberOfLines={1}>
-                {item.student?.full_name}
-              </Text>
-              <Text style={styles.meta} numberOfLines={1}>
-                {item.assignment?.title} · {item.assignment?.class?.name}
-              </Text>
-              <Text style={styles.meta}>Dikumpulkan {formatDateTime(item.submitted_at)}</Text>
-            </View>
-            <Text style={styles.link}>Nilai ›</Text>
-          </Card>
-        ))
-      ) : (
-        <Text style={styles.emptyText}>Semua pengumpulan sudah dinilai. 🎉</Text>
-      )}
+      <QuickActions items={quickActions} columns={3} style={styles.quick} />
 
       {/* Presensi terakhir */}
-      <SectionHeader title="Presensi terakhir" actionLabel="Catat presensi" onAction={() => navigation.navigate(ROUTES.PRESENSI)} />
+      <SectionHeader title="Presensi terakhir" actionLabel="Catat" onAction={() => navigation.navigate(ROUTES.PRESENSI)} />
       {session ? (
         <Card onPress={() => navigation.navigate(ROUTES.PRESENSI)}>
           <Text style={styles.cardTitle}>
@@ -196,109 +189,99 @@ export default function DashboardGuruScreen({ navigation }) {
             {session.topic ? ` · ${session.topic}` : ''}
           </Text>
           <View style={styles.attendanceRow}>
-            {ATTENDANCE_STATUSES.map((status) => (
-              <View key={status.value} style={styles.attendanceItem}>
-                <Text style={styles.attendanceCount}>{session.counts[status.value]}</Text>
-                <Text style={styles.meta}>{status.label}</Text>
-              </View>
-            ))}
+            {ATTENDANCE_STATUSES.map((status) => {
+              const tone = ATTENDANCE_TONES[status.value];
+              return (
+                <View key={status.value} style={[styles.attendanceItem, { backgroundColor: tone.bg }]}>
+                  <Text style={[styles.attendanceCount, { color: tone.ink }]}>{session.counts[status.value]}</Text>
+                  <Text style={[styles.attendanceLabel, { color: tone.ink }]}>{status.label}</Text>
+                </View>
+              );
+            })}
           </View>
         </Card>
       ) : (
-        <Text style={styles.emptyText}>Belum ada pertemuan yang dicatat.</Text>
+        <EmptyNote icon="clipboard-outline" message="Belum ada pertemuan yang dicatat." />
       )}
 
       {/* Jadwal mengajar hari ini */}
-      <SectionHeader title="Jadwal mengajar hari ini" onAction={() => navigation.navigate(ROUTES.KELOLA_JADWAL)} actionLabel="Kelola" />
+      <SectionHeader
+        title="Jadwal mengajar hari ini"
+        actionLabel="Kelola"
+        onAction={() => navigation.navigate(ROUTES.KELOLA_JADWAL)}
+      />
       {data?.todaySchedules.length ? (
-        data.todaySchedules.map((item) => (
-          <Card key={item.id} style={styles.row}>
-            <View style={styles.timeBox}>
-              <Text style={styles.timeText}>{formatTime(item.start_time)}</Text>
-              <Text style={styles.timeEnd}>{formatTime(item.end_time)}</Text>
-            </View>
-            <View style={styles.rowInfo}>
-              <Text style={styles.cardTitle} numberOfLines={1}>
-                {item.class?.name}
-              </Text>
-              <Text style={styles.meta} numberOfLines={1}>
-                {[item.class?.subject, item.room].filter(Boolean).join(' · ')}
-              </Text>
-            </View>
-          </Card>
+        data.todaySchedules.map((item, index) => (
+          <ScheduleItem
+            key={item.id}
+            start={item.start_time}
+            end={item.end_time}
+            title={item.class?.name}
+            meta={[item.class?.subject, item.room].filter(Boolean).join(' · ')}
+            toneKey={item.class?.subject}
+            last={index === data.todaySchedules.length - 1}
+          />
         ))
       ) : (
-        <Text style={styles.emptyText}>Tidak ada jadwal mengajar hari ini.</Text>
+        <EmptyNote icon="sunny-outline" message="Tidak ada jadwal mengajar hari ini." />
       )}
-    </ScrollView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { flexGrow: 1, padding: spacing.lg, backgroundColor: colors.background },
-  error: { color: colors.danger, fontSize: fontSize.caption, marginBottom: spacing.md },
   topGap: { marginTop: spacing.md },
-  pressed: { opacity: 0.6 },
+  quick: { marginTop: spacing.xs },
 
-  hero: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: spacing.lg },
-  heroText: { flex: 1 },
-  greeting: { fontSize: fontSize.body, color: colors.textMuted },
-  name: { fontSize: fontSize.heading, fontWeight: '700', color: colors.text },
-  date: { fontSize: fontSize.caption, color: colors.textMuted, marginTop: spacing.xs },
+  cardTitle: { fontFamily: fonts.extrabold, fontSize: fontSize.body, color: colors.text },
+  meta: { fontFamily: fonts.regular, fontSize: fontSize.caption, color: colors.textMuted, marginTop: 2 },
+  metaSmall: { fontFamily: fonts.regular, fontSize: fontSize.caption - 1, color: colors.textMuted, marginTop: 2 },
+  rowInfo: { flex: 1, marginHorizontal: spacing.md },
 
-  stats: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md },
-  stat: { flex: 1, borderRadius: radius.md, borderWidth: 1, padding: spacing.md, alignItems: 'center' },
-  statLavender: { backgroundColor: colors.lavender, borderColor: colors.lavenderBorder },
-  statMint: { backgroundColor: colors.mint, borderColor: colors.mintBorder },
-  statCream: { backgroundColor: colors.cream, borderColor: colors.creamBorder },
-  statNeutral: { backgroundColor: colors.surface, borderColor: colors.border },
-  statValue: { fontSize: fontSize.title, fontWeight: '700', color: colors.text },
-  statLabel: { fontSize: fontSize.caption, color: colors.textMuted, marginTop: 2, textAlign: 'center' },
-
-  shortcuts: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  shortcut: {
-    width: '48%',
-    flexGrow: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
+  gradeCard: {
+    borderRadius: radius.xl,
     padding: spacing.md,
-    borderRadius: radius.md,
+    marginBottom: spacing.md,
     borderWidth: 1,
-    borderColor: colors.lavenderBorder,
-    backgroundColor: colors.background,
+    borderColor: colors.peachBorder,
   },
-  shortcutLabel: { flexShrink: 1, fontSize: fontSize.caption, fontWeight: '700', color: colors.text },
-
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: spacing.lg,
-    marginBottom: spacing.sm,
-  },
-  sectionTitle: { fontSize: fontSize.subtitle, fontWeight: '700', color: colors.text },
-  link: { fontSize: fontSize.caption, fontWeight: '700', color: colors.primaryDark },
-  emptyText: { fontSize: fontSize.body, color: colors.textMuted, marginBottom: spacing.sm },
-
-  emptyCard: { backgroundColor: colors.lavender, borderColor: colors.lavenderBorder },
-  row: { flexDirection: 'row', alignItems: 'center' },
-  rowInfo: { flex: 1, marginRight: spacing.sm },
-  cardTitle: { fontSize: fontSize.body, fontWeight: '700', color: colors.text },
-  meta: { fontSize: fontSize.caption, color: colors.textMuted, marginTop: 2 },
-
-  attendanceRow: { flexDirection: 'row', marginTop: spacing.md },
-  attendanceItem: { flex: 1, alignItems: 'center' },
-  attendanceCount: { fontSize: fontSize.title, fontWeight: '700', color: colors.text },
-
-  timeBox: {
+  gradeHead: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.md },
+  gradeCount: {
     width: 56,
+    height: 56,
+    borderRadius: 20,
+    backgroundColor: colors.white,
     alignItems: 'center',
-    paddingVertical: spacing.xs,
-    marginRight: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.lavender,
+    justifyContent: 'center',
+    ...shadow.soft,
   },
-  timeText: { fontSize: fontSize.body, fontWeight: '700', color: colors.primaryDark },
-  timeEnd: { fontSize: fontSize.caption, color: colors.textMuted },
+  gradeNumber: { fontFamily: fonts.black, fontSize: fontSize.heading, color: colors.orange },
+  gradeText: { flex: 1, marginLeft: spacing.md },
+  gradeTitle: { fontFamily: fonts.black, fontSize: fontSize.subtitle, color: colors.text },
+  gradeRow: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.sm, padding: spacing.md - 4 },
+  avatar: {
+    width: 38,
+    height: 38,
+    borderRadius: radius.pill,
+    backgroundColor: colors.lavender,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarText: { fontFamily: fonts.extrabold, fontSize: fontSize.caption + 1, color: colors.primaryDark },
+  gradeGo: {
+    width: 32,
+    height: 32,
+    borderRadius: radius.pill,
+    backgroundColor: colors.orange,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  gradeButton: { marginTop: spacing.xs },
+
+  allDone: { flexDirection: 'row', alignItems: 'center', borderColor: colors.mintBorder },
+
+  attendanceRow: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md },
+  attendanceItem: { flex: 1, alignItems: 'center', paddingVertical: spacing.sm, borderRadius: radius.md },
+  attendanceCount: { fontFamily: fonts.black, fontSize: fontSize.title },
+  attendanceLabel: { fontFamily: fonts.bold, fontSize: fontSize.caption - 1 },
 });

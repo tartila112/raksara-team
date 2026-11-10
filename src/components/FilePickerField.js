@@ -1,11 +1,12 @@
-// Kotak "Pilih berkas" (expo-document-picker), sesuai mockup Detail Tugas. Pemilik: PJ-4.
+// Kotak "Pilih berkas" (expo-document-picker). Pemilik: PJ-1.
 // type: MIME yang diizinkan, mis. ['application/pdf', 'application/zip'].
 // file: aset terpilih { uri, name, mimeType, size } atau null. onChange(file).
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { MAX_UPLOAD_BYTES } from '../lib/supabase';
-import { colors, fontSize, radius, spacing } from '../theme';
+import { colors, fonts, fontSize, gradients, radius, spacing } from '../theme';
 
 function formatSize(bytes) {
   if (!bytes) return null;
@@ -28,11 +29,21 @@ export default function FilePickerField({ title = 'Pilih berkas', hint, type = '
         onPress={handlePick}
         accessibilityRole="button"
         accessibilityLabel={file ? `Ganti berkas ${file.name}` : title}
-        style={({ pressed }) => [styles.box, (error || tooBig) && styles.boxError, pressed && styles.pressed]}
+        style={({ pressed }) => [
+          styles.box,
+          file && styles.boxFilled,
+          (error || tooBig) && styles.boxError,
+          pressed && styles.pressed,
+        ]}
       >
-        <View style={styles.icon}>
-          <Ionicons name={file ? 'document-text-outline' : 'arrow-up'} size={18} color={colors.violet} />
-        </View>
+        <LinearGradient
+          colors={file ? ['#5FD3A0', '#22B07D'] : gradients.violet}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.icon}
+        >
+          <Ionicons name={file ? 'document-text' : 'cloud-upload'} size={20} color={colors.white} />
+        </LinearGradient>
         <View style={styles.text}>
           <Text style={styles.title} numberOfLines={1}>
             {file ? file.name : title}
@@ -43,7 +54,7 @@ export default function FilePickerField({ title = 'Pilih berkas', hint, type = '
         </View>
         {file ? (
           <Pressable onPress={() => onChange(null)} hitSlop={10} accessibilityLabel="Hapus berkas terpilih">
-            <Ionicons name="close-circle" size={20} color={colors.textMuted} />
+            <Ionicons name="close-circle" size={22} color={colors.textMuted} />
           </Pressable>
         ) : null}
       </Pressable>
@@ -60,23 +71,24 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     paddingVertical: spacing.md + 4,
     borderRadius: radius.lg,
-    borderWidth: 1,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
     borderColor: colors.lavenderBorder,
-    backgroundColor: colors.primarySoft,
+    backgroundColor: '#FBF9FF',
   },
+  boxFilled: { borderStyle: 'solid', borderColor: colors.mintBorder, backgroundColor: colors.mint },
   boxError: { borderColor: colors.danger },
-  pressed: { opacity: 0.7 },
+  pressed: { opacity: 0.75 },
   icon: {
-    width: 36,
-    height: 36,
+    width: 44,
+    height: 44,
     borderRadius: radius.md,
-    backgroundColor: colors.lavender,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: spacing.md,
   },
   text: { flex: 1 },
-  title: { fontSize: fontSize.body, fontWeight: '700', color: colors.text },
-  hint: { fontSize: fontSize.caption - 1, color: colors.textMuted, marginTop: 2 },
-  error: { color: colors.danger, fontSize: fontSize.caption, marginTop: spacing.xs },
+  title: { fontFamily: fonts.extrabold, fontSize: fontSize.body, color: colors.text },
+  hint: { fontFamily: fonts.regular, fontSize: fontSize.caption, color: colors.textMuted, marginTop: 2 },
+  error: { fontFamily: fonts.semibold, color: colors.danger, fontSize: fontSize.caption, marginTop: spacing.xs + 2 },
 });

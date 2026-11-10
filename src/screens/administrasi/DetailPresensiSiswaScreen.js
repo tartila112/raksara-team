@@ -2,21 +2,15 @@
 // Pemilik: PJ-1 (Annisa).
 // Dibuka dari layar Presensi: navigation.navigate(ROUTES.DETAIL_PRESENSI_SISWA, { classId, studentId, studentName })
 import { useCallback, useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { Card, EmptyState, LoadingView } from '../../components';
+import { Avatar, Badge, Card, EmptyState, InfoBox, LoadingView, ProgressRing, Screen, SectionHeader } from '../../components';
 import { ATTENDANCE_STATUSES, formatSessionDate, getStudentAttendance } from '../../services/administrasi';
-import { colors, fontSize, radius, spacing } from '../../theme';
-
-// Sama dengan di PresensiScreen: box = latar & garis, text = warna huruf.
-const STATUS_STYLE = {
-  hadir: { box: { backgroundColor: colors.mint, borderColor: colors.mintBorder }, text: colors.successDark },
-  izin: { box: { backgroundColor: colors.lavender, borderColor: colors.lavenderBorder }, text: colors.primaryDark },
-  sakit: { box: { backgroundColor: colors.cream, borderColor: colors.creamBorder }, text: colors.text },
-  alpa: { box: { backgroundColor: colors.background, borderColor: colors.danger }, text: colors.danger },
-};
+import { colors, fonts, fontSize, radius, spacing } from '../../theme';
+import { ATTENDANCE_TONES } from '../../theme/tones';
 
 const STATUS_LABEL = Object.fromEntries(ATTENDANCE_STATUSES.map((status) => [status.value, status.label]));
+const STATUS_BADGE = { hadir: 'mint', izin: 'sky', sakit: 'cream', alpa: 'rose' };
 
 export default function DetailPresensiSiswaScreen({ route }) {
   const { classId, studentId, studentName } = route.params ?? {};
@@ -26,9 +20,9 @@ export default function DetailPresensiSiswaScreen({ route }) {
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
-    setError(null);
     try {
       setData(await getStudentAttendance(classId, studentId));
+      setError(null);
     } catch (e) {
       setError(e.message);
     }
@@ -48,9 +42,9 @@ export default function DetailPresensiSiswaScreen({ route }) {
 
   if (!classId || !studentId) {
     return (
-      <View style={styles.content}>
+      <Screen edges={['bottom']}>
         <EmptyState title="Siswa tidak ditemukan" message="Buka layar ini dari daftar siswa di Presensi." />
-      </View>
+      </Screen>
     );
   }
 
@@ -60,80 +54,82 @@ export default function DetailPresensiSiswaScreen({ route }) {
   const attendanceRate = counts?.total ? Math.round((counts.hadir / counts.total) * 100) : null;
 
   return (
-    <ScrollView
-      contentContainerStyle={styles.content}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}
-    >
-      <Text style={styles.title}>{studentName ?? 'Siswa'}</Text>
-      <Text style={styles.subtitle}>
-        {attendanceRate === null
-          ? 'Belum ada presensi yang dicatat.'
-          : `Kehadiran ${attendanceRate}% · ${counts.hadir} dari ${counts.total} pertemuan`}
-      </Text>
+    <Screen edges={['bottom']} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}>
+      <Card style={styles.hero}>
+        <View style={styles.heroInfo}>
+          <Avatar name={studentName} size={52} />
+          <Text style={styles.name} numberOfLines={2}>
+            {studentName ?? 'Siswa'}
+          </Text>
+          <Text style={styles.meta}>
+            {attendanceRate === null
+              ? 'Belum ada presensi yang dicatat.'
+              : `Hadir ${counts.hadir} dari ${counts.total} pertemuan`}
+          </Text>
+        </View>
+        <ProgressRing value={(attendanceRate ?? 0) / 100} size={92}>
+          <Text style={styles.ringValue}>{attendanceRate === null ? '-' : `${attendanceRate}%`}</Text>
+          <Text style={styles.ringLabel}>kehadiran</Text>
+        </ProgressRing>
+      </Card>
 
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? <InfoBox tone="rose" message={error} style={styles.gap} /> : null}
 
       {counts ? (
         <View style={styles.summary}>
-          {ATTENDANCE_STATUSES.map((status) => (
-            <View key={status.value} style={[styles.summaryBox, STATUS_STYLE[status.value].box]}>
-              <Text style={[styles.summaryCount, { color: STATUS_STYLE[status.value].text }]}>
-                {counts[status.value]}
-              </Text>
-              <Text style={styles.summaryLabel}>{status.label}</Text>
-            </View>
-          ))}
+          {ATTENDANCE_STATUSES.map((status) => {
+            const tone = ATTENDANCE_TONES[status.value];
+            return (
+              <View key={status.value} style={[styles.summaryBox, { backgroundColor: tone.bg, borderColor: tone.border }]}>
+                <Text style={[styles.summaryCount, { color: tone.ink }]}>{counts[status.value]}</Text>
+                <Text style={[styles.summaryLabel, { color: tone.ink }]}>{status.label}</Text>
+              </View>
+            );
+          })}
         </View>
       ) : null}
 
-      <Text style={styles.sectionTitle}>Riwayat pertemuan</Text>
+      <SectionHeader title="Riwayat pertemuan" />
 
       {data?.history.length === 0 ? (
         <EmptyState title="Belum ada pertemuan" message="Riwayat muncul setelah guru membuat pertemuan di Presensi." />
       ) : null}
 
-      {data?.history.map(({ session, status, note }) => {
-        const tone = status ? STATUS_STYLE[status] : null;
-        return (
-          <Card key={session.id} style={styles.card}>
-            <View style={styles.cardInfo}>
-              <Text style={styles.cardTitle}>Pertemuan ke-{session.meeting_number}</Text>
-              <Text style={styles.meta}>
-                {formatSessionDate(session.session_date)}
-                {session.topic ? ` · ${session.topic}` : ''}
-              </Text>
-              {note ? <Text style={styles.note}>Catatan: {note}</Text> : null}
-            </View>
-            <View style={[styles.badge, tone ? tone.box : styles.badgeEmpty]}>
-              <Text style={[styles.badgeText, { color: tone ? tone.text : colors.textMuted }]}>
-                {status ? STATUS_LABEL[status] : 'Belum dicatat'}
-              </Text>
-            </View>
-          </Card>
-        );
-      })}
-    </ScrollView>
+      {data?.history.map(({ session, status, note }) => (
+        <Card key={session.id} style={styles.row}>
+          <View style={[styles.dot, { backgroundColor: status ? ATTENDANCE_TONES[status].color : colors.border }]} />
+          <View style={styles.rowInfo}>
+            <Text style={styles.rowTitle}>Pertemuan ke-{session.meeting_number}</Text>
+            <Text style={styles.meta}>
+              {formatSessionDate(session.session_date)}
+              {session.topic ? ` · ${session.topic}` : ''}
+            </Text>
+            {note ? <Text style={styles.note}>Catatan: {note}</Text> : null}
+          </View>
+          <Badge label={status ? STATUS_LABEL[status] : 'Belum dicatat'} tone={status ? STATUS_BADGE[status] : 'neutral'} />
+        </Card>
+      ))}
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { flexGrow: 1, padding: spacing.lg, backgroundColor: colors.background },
-  title: { fontSize: fontSize.heading, fontWeight: '700', color: colors.text },
-  subtitle: { fontSize: fontSize.body, color: colors.textMuted, marginTop: spacing.xs, marginBottom: spacing.lg },
-  error: { color: colors.danger, fontSize: fontSize.caption, marginBottom: spacing.md },
-  sectionTitle: { fontSize: fontSize.subtitle, fontWeight: '700', color: colors.text, marginBottom: spacing.sm },
+  gap: { marginBottom: spacing.md },
+  hero: { flexDirection: 'row', alignItems: 'center' },
+  heroInfo: { flex: 1, marginRight: spacing.md },
+  name: { fontFamily: fonts.black, fontSize: fontSize.title, color: colors.text, marginTop: spacing.sm },
+  meta: { fontFamily: fonts.regular, fontSize: fontSize.caption, color: colors.textMuted, marginTop: 2 },
+  ringValue: { fontFamily: fonts.black, fontSize: fontSize.subtitle + 1, color: colors.text },
+  ringLabel: { fontFamily: fonts.semibold, fontSize: 10, color: colors.textMuted, marginTop: -2 },
 
-  summary: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.lg },
-  summaryBox: { flex: 1, alignItems: 'center', paddingVertical: spacing.sm, borderWidth: 1, borderRadius: radius.md },
-  summaryCount: { fontSize: fontSize.title, fontWeight: '700' },
-  summaryLabel: { fontSize: fontSize.caption, color: colors.textMuted },
+  summary: { flexDirection: 'row', gap: spacing.sm },
+  summaryBox: { flex: 1, alignItems: 'center', paddingVertical: spacing.sm + 2, borderWidth: 1.5, borderRadius: radius.lg },
+  summaryCount: { fontFamily: fonts.black, fontSize: fontSize.title },
+  summaryLabel: { fontFamily: fonts.bold, fontSize: fontSize.caption - 1 },
 
-  card: { flexDirection: 'row', alignItems: 'center' },
-  cardInfo: { flex: 1, marginRight: spacing.sm },
-  cardTitle: { fontSize: fontSize.body, fontWeight: '700', color: colors.text },
-  meta: { fontSize: fontSize.caption, color: colors.textMuted, marginTop: 2 },
-  note: { fontSize: fontSize.caption, color: colors.text, marginTop: spacing.xs },
-  badge: { borderWidth: 1, borderRadius: radius.pill, paddingVertical: spacing.xs, paddingHorizontal: spacing.sm + 2 },
-  badgeEmpty: { borderColor: colors.border, backgroundColor: colors.surface },
-  badgeText: { fontSize: fontSize.caption, fontWeight: '700' },
+  row: { flexDirection: 'row', alignItems: 'center' },
+  dot: { width: 10, height: 10, borderRadius: 5, marginRight: spacing.md },
+  rowInfo: { flex: 1, marginRight: spacing.sm },
+  rowTitle: { fontFamily: fonts.extrabold, fontSize: fontSize.body, color: colors.text },
+  note: { fontFamily: fonts.regular, fontSize: fontSize.caption, color: colors.text, marginTop: spacing.xs },
 });

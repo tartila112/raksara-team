@@ -1,18 +1,19 @@
+// Rekap Kelas — kehadiran, nilai, tugas, dan materi setiap siswa dalam satu kelas, plus ekspor CSV.
+// Pemilik: PJ-1 (Annisa).
+// route.params: { classId? }
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
-import { Button, Card, EmptyState, InfoBox, LoadingView, SelectInput } from '../../components';
+import { Ionicons } from '@expo/vector-icons';
+import { Avatar, Button, Card, ClassPicker, EmptyState, InfoBox, LoadingView, Screen } from '../../components';
 import { ROUTES } from '../../navigation/routes';
-import { todayDateString } from '../../services/administrasi';
+import { ATTENDANCE_STATUSES, todayDateString } from '../../services/administrasi';
 import { getTeachingClasses } from '../../services/kelas';
 import { getClassRecap, KKM_PERCENT, recapToCsv } from '../../services/progres';
-import { colors, fontSize, radius, spacing } from '../../theme';
-
-function classLabel(kelas) {
-  return `${kelas.name} · ${kelas.subject}`;
-}
+import { colors, fonts, fontSize, radius, spacing } from '../../theme';
+import { ATTENDANCE_TONES } from '../../theme/tones';
 
 // Tulis CSV ke folder cache HP lalu buka lembar berbagi (WA, Drive, Email, Simpan ke File, ...).
 async function shareCsvFile(kelas, csv) {
@@ -31,11 +32,21 @@ async function shareCsvFile(kelas, csv) {
   });
 }
 
-function Metric({ label, value, warn }) {
+function Metric({ icon, label, value, warn, bg, fg }) {
   return (
-    <View style={styles.metric}>
-      <Text style={[styles.metricValue, warn && styles.metricWarn]}>{value}</Text>
+    <View style={[styles.metric, { backgroundColor: warn ? colors.rose : bg }]}>
+      <Ionicons name={icon} size={14} color={warn ? colors.danger : fg} />
+      <Text style={[styles.metricValue, { color: warn ? colors.danger : colors.text }]}>{value}</Text>
       <Text style={styles.metricLabel}>{label}</Text>
+    </View>
+  );
+}
+
+function TotalPill({ icon, text }) {
+  return (
+    <View style={styles.totalPill}>
+      <Ionicons name={icon} size={13} color={colors.primaryDark} />
+      <Text style={styles.totalText}>{text}</Text>
     </View>
   );
 }
@@ -81,11 +92,10 @@ export default function RekapScreen({ navigation, route }) {
     setRefreshing(false);
   }
 
-  function handleChangeClass(label) {
-    const kelas = classes.find((item) => classLabel(item) === label);
-    if (!kelas || kelas.id === classId) return;
+  function handleChangeClass(id) {
+    if (!id || id === classId) return;
     setRecap(null);
-    setClassId(kelas.id);
+    setClassId(id);
   }
 
   async function handleExport() {
@@ -105,60 +115,47 @@ export default function RekapScreen({ navigation, route }) {
 
   if (!classes.length) {
     return (
-      <ScrollView contentContainerStyle={styles.content}>
+      <Screen edges={['bottom']}>
         <EmptyState
           title={error ? 'Gagal memuat kelas' : 'Belum ada kelas'}
           message={error ?? 'Buat kelas dulu untuk melihat rekap.'}
+          mood={error ? 'sad' : 'think'}
         />
-        {!error ? <Button title="Buat Kelas" onPress={() => navigation.navigate(ROUTES.BUAT_KELAS)} /> : null}
-      </ScrollView>
+        {!error ? <Button title="Buat Kelas" icon="add" onPress={() => navigation.navigate(ROUTES.BUAT_KELAS)} /> : null}
+      </Screen>
     );
   }
 
-  const currentClass = classes.find((kelas) => kelas.id === classId);
   const percentText = (value) => (value === null || value === undefined ? '-' : `${value}%`);
 
   return (
-    <ScrollView
-      contentContainerStyle={styles.content}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}
-    >
-      <Text style={styles.title}>Rekap Kelas</Text>
-      <Text style={styles.subtitle}>Kehadiran, nilai, dan materi setiap siswa dalam satu kelas.</Text>
+    <Screen edges={['bottom']} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}>
+      <ClassPicker classes={classes} classId={classId} onChange={handleChangeClass} />
 
-      {classes.length > 1 ? (
-        <SelectInput
-          label="Kelas"
-          value={currentClass ? classLabel(currentClass) : ''}
-          options={classes.map(classLabel)}
-          onChange={handleChangeClass}
-        />
-      ) : (
-        <Text style={styles.classOnly}>{classLabel(currentClass)}</Text>
-      )}
-
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? <InfoBox tone="rose" message={error} style={styles.gap} /> : null}
 
       {recap === null && !error ? <ActivityIndicator color={colors.primary} style={styles.spinner} /> : null}
 
       {recap ? (
         <>
           <View style={styles.totals}>
-            <Text style={styles.totalsText}>
-              {recap.rows.length} siswa · {recap.totals.sessions} pertemuan · {recap.totals.assignments} tugas ·{' '}
-              {recap.totals.materials} materi
-            </Text>
+            <TotalPill icon="people" text={`${recap.rows.length} siswa`} />
+            <TotalPill icon="calendar" text={`${recap.totals.sessions} pertemuan`} />
+            <TotalPill icon="document-text" text={`${recap.totals.assignments} tugas`} />
+            <TotalPill icon="book" text={`${recap.totals.materials} materi`} />
           </View>
 
           <Button
             title="Unduh / Bagikan Rekap (CSV)"
+            icon="download-outline"
             onPress={handleExport}
             loading={exporting}
             disabled={!recap.rows.length}
-            style={styles.gap}
+            style={styles.gapSmall}
           />
           <InfoBox
             tone="lavender"
+            icon="grid"
             message="File CSV bisa dibuka di Excel atau Google Sheets, lalu dikirim ke pihak sekolah."
             style={styles.gapLarge}
           />
@@ -178,49 +175,92 @@ export default function RekapScreen({ navigation, route }) {
                 })
               }
             >
-              <Text style={styles.name} numberOfLines={1}>
-                {row.student.full_name}
-              </Text>
-              <Text style={styles.meta}>
-                {row.student.nis ? `NIS ${row.student.nis}` : 'NIS -'} · H {row.attendance.hadir} · I {row.attendance.izin} · S{' '}
-                {row.attendance.sakit} · A {row.attendance.alpa}
-              </Text>
+              <View style={styles.head}>
+                <Avatar name={row.student.full_name} size={42} />
+                <View style={styles.headText}>
+                  <Text style={styles.name} numberOfLines={1}>
+                    {row.student.full_name}
+                  </Text>
+                  <Text style={styles.nis}>{row.student.nis ? `NIS ${row.student.nis}` : 'NIS -'}</Text>
+                </View>
+              </View>
+
+              <View style={styles.attendance}>
+                {ATTENDANCE_STATUSES.map((status) => {
+                  const tone = ATTENDANCE_TONES[status.value];
+                  return (
+                    <View key={status.value} style={[styles.attendancePill, { backgroundColor: tone.bg }]}>
+                      <Text style={[styles.attendanceText, { color: tone.ink }]}>
+                        {status.label} {row.attendance[status.value]}
+                      </Text>
+                    </View>
+                  );
+                })}
+              </View>
+
               <View style={styles.metrics}>
-                <Metric label="Kehadiran" value={percentText(row.attendancePercent)} />
+                <Metric icon="calendar" label="Kehadiran" value={percentText(row.attendancePercent)} bg={colors.mint} fg={colors.successDark} />
                 <Metric
-                  label="Rata-rata nilai"
+                  icon="star"
+                  label="Nilai"
                   value={row.averageScore ?? '-'}
                   warn={row.averageScore !== null && row.averageScore < KKM_PERCENT}
+                  bg={colors.lavender}
+                  fg={colors.primary}
                 />
-                <Metric label="Tugas" value={`${row.submitted}/${recap.totals.assignments}`} />
-                <Metric label="Materi" value={`${row.materialsDone}/${recap.totals.materials}`} />
+                <Metric
+                  icon="document-text"
+                  label="Tugas"
+                  value={`${row.submitted}/${recap.totals.assignments}`}
+                  bg={colors.cream}
+                  fg={colors.creamText}
+                />
+                <Metric
+                  icon="book"
+                  label="Materi"
+                  value={`${row.materialsDone}/${recap.totals.materials}`}
+                  bg={colors.sky}
+                  fg={colors.skyText}
+                />
               </View>
             </Card>
           ))}
         </>
       ) : null}
-    </ScrollView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { flexGrow: 1, padding: spacing.lg, backgroundColor: colors.background },
-  title: { fontSize: fontSize.heading, fontWeight: '700', color: colors.text },
-  subtitle: { fontSize: fontSize.body, color: colors.textMuted, marginTop: spacing.xs, marginBottom: spacing.lg },
-  classOnly: { fontSize: fontSize.subtitle, fontWeight: '700', color: colors.primaryDark, marginBottom: spacing.md },
-  error: { color: colors.danger, fontSize: fontSize.caption, marginBottom: spacing.md },
-  spinner: { marginVertical: spacing.xl },
-  gap: { marginBottom: spacing.sm },
+  gap: { marginBottom: spacing.md },
+  gapSmall: { marginBottom: spacing.sm + 2 },
   gapLarge: { marginBottom: spacing.lg },
+  spinner: { marginVertical: spacing.xl },
 
-  totals: { padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.surface, marginBottom: spacing.md },
-  totalsText: { fontSize: fontSize.caption, fontWeight: '600', color: colors.text, textAlign: 'center' },
+  totals: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs + 2, marginBottom: spacing.md },
+  totalPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: spacing.xs + 1,
+    borderRadius: radius.pill,
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.lavenderBorder,
+  },
+  totalText: { fontFamily: fonts.bold, fontSize: fontSize.caption, color: colors.text },
 
-  name: { fontSize: fontSize.body, fontWeight: '700', color: colors.text },
-  meta: { fontSize: fontSize.caption, color: colors.textMuted, marginTop: 2 },
-  metrics: { flexDirection: 'row', marginTop: spacing.md },
-  metric: { flex: 1, alignItems: 'center' },
-  metricValue: { fontSize: fontSize.subtitle, fontWeight: '700', color: colors.text },
-  metricWarn: { color: colors.danger },
-  metricLabel: { fontSize: fontSize.caption, color: colors.textMuted, marginTop: 2, textAlign: 'center' },
+  head: { flexDirection: 'row', alignItems: 'center' },
+  headText: { flex: 1, marginLeft: spacing.md, marginRight: spacing.sm },
+  name: { fontFamily: fonts.extrabold, fontSize: fontSize.body, color: colors.text },
+  nis: { fontFamily: fonts.semibold, fontSize: fontSize.caption, color: colors.textMuted, marginTop: 1 },
+  attendance: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs + 2, marginTop: spacing.sm + 2 },
+  attendancePill: { paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: radius.pill },
+  attendanceText: { fontFamily: fonts.extrabold, fontSize: fontSize.caption - 1 },
+
+  metrics: { flexDirection: 'row', gap: spacing.xs + 2, marginTop: spacing.md },
+  metric: { flex: 1, alignItems: 'center', borderRadius: radius.md, paddingVertical: spacing.sm + 2 },
+  metricValue: { fontFamily: fonts.black, fontSize: fontSize.body + 1, marginTop: 3 },
+  metricLabel: { fontFamily: fonts.bold, fontSize: fontSize.caption - 2, color: colors.textMuted, marginTop: 1 },
 });

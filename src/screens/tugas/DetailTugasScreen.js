@@ -1,5 +1,5 @@
 // Detail Tugas — Tabel 2.1 no. 12 — instruksi, tenggat, dan unggah berkas jawaban.
-// Pemilik: PJ-2.
+// Pemilik: PJ-2 (tampilan baru: PJ-1).
 // route.params: { assignmentId }
 // Tampilan mengikuti status: belum dikumpulkan → pilih & kumpulkan berkas; menunggu penilaian →
 // berkas terkirim (+ kumpul ulang); sudah dinilai → tombol ke Detail Nilai. Latihan → Mulai Latihan.
@@ -7,7 +7,7 @@ import { useCallback, useState } from 'react';
 import { Linking, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
-import { Button, FilePickerField, InfoBox, LoadingView, Screen, StepHeader } from '../../components';
+import { Button, EmptyState, FilePickerField, InfoBox, LoadingView, Screen, StepHeader } from '../../components';
 import { ROUTES } from '../../navigation/routes';
 import {
   fileNameFromPath,
@@ -18,16 +18,9 @@ import {
   isPastDeadline,
   submitTugas,
 } from '../../services/tugas';
-import { colors, fontSize, radius, spacing } from '../../theme';
-import {
-  AccentCard,
-  AssignmentHeaderCard,
-  InfoPills,
-  STATUS_META,
-  ScreenTitle,
-  formatShortDateTime,
-  tugasStyles,
-} from './TugasParts';
+import { colors, fonts, fontSize, radius, shadow, spacing } from '../../theme';
+import { AccentCard, AssignmentHeaderCard, InfoPills, STATUS_META, formatShortDateTime, tugasStyles } from './TugasParts';
+import { playFeedback } from '../../lib/feedback';
 
 const FILE_TYPES = ['application/pdf', 'application/zip', 'application/x-zip-compressed', 'image/*'];
 
@@ -40,7 +33,7 @@ function FileRow({ label, name, onPress }) {
       style={({ pressed }) => [styles.fileRow, pressed && styles.pressed]}
     >
       <View style={styles.fileIcon}>
-        <Ionicons name="document-text-outline" size={20} color={colors.violet} />
+        <Ionicons name="document-text" size={20} color={colors.primary} />
       </View>
       <View style={styles.fileText}>
         <Text style={tugasStyles.eyebrow}>{label}</Text>
@@ -48,10 +41,14 @@ function FileRow({ label, name, onPress }) {
           {name}
         </Text>
       </View>
-      <Ionicons name="open-outline" size={18} color={colors.textMuted} />
+      <View style={styles.fileOpen}>
+        <Ionicons name="open-outline" size={16} color={colors.primary} />
+      </View>
     </Pressable>
   );
 }
+
+
 
 export default function DetailTugasScreen({ navigation, route }) {
   const { assignmentId } = route.params ?? {};
@@ -68,12 +65,12 @@ export default function DetailTugasScreen({ navigation, route }) {
       setError('Tugas tidak ditemukan.');
       return;
     }
-    setError(null);
     try {
       const result = await getAssignmentDetail(assignmentId);
       const questionCount =
         result.assignment.type === 'latihan' ? (await getQuestions(assignmentId)).length : 0;
       setDetail({ ...result, questionCount });
+      setError(null);
     } catch (e) {
       setError(e.message);
     }
@@ -109,6 +106,7 @@ export default function DetailTugasScreen({ navigation, route }) {
     setSubmitting(true);
     try {
       await submitTugas(assignmentId, file);
+      playFeedback('kirim');
       navigation.replace(ROUTES.TUGAS_TERKUMPUL, { assignmentId });
     } catch (e) {
       setSubmitError(e.message);
@@ -123,9 +121,8 @@ export default function DetailTugasScreen({ navigation, route }) {
     return (
       <Screen>
         <StepHeader />
-        <ScreenTitle>Detail Tugas</ScreenTitle>
-        <Text style={tugasStyles.error}>{error}</Text>
-        <Button title="Coba lagi" variant="outline" onPress={load} />
+        <EmptyState title="Tugas gagal dimuat" message={error} mood="sad" />
+        <Button title="Coba lagi" variant="secondary" onPress={load} />
       </Screen>
     );
   }
@@ -138,19 +135,20 @@ export default function DetailTugasScreen({ navigation, route }) {
 
   return (
     <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}>
-      <StepHeader />
-      <ScreenTitle>Detail Tugas</ScreenTitle>
+      <StepHeader step={isLatihan ? 'Latihan' : 'Tugas'} />
 
       <AssignmentHeaderCard assignment={assignment} number={number} />
       <InfoPills
         items={[
           {
-            label: assignment.deadline ? `Tenggat · ${formatShortDateTime(assignment.deadline)}` : 'Tanpa tenggat',
-            tone: 'sky',
+            label: assignment.deadline ? formatShortDateTime(assignment.deadline) : 'Tanpa tenggat',
+            tone: pastDeadline && status === 'belum' ? 'rose' : 'sky',
+            icon: 'calendar-outline',
           },
           {
             label: isLatihan && status === 'belum' ? 'Belum dikerjakan' : statusLabel,
-            tone: status === 'dinilai' ? 'mint' : 'cream',
+            tone: status === 'dinilai' ? 'mint' : status === 'menunggu' ? 'lavender' : 'cream',
+            icon: STATUS_META[status].icon,
           },
         ]}
       />
@@ -172,6 +170,7 @@ export default function DetailTugasScreen({ navigation, route }) {
         <>
           <InfoBox
             tone="lavender"
+            icon="list"
             title={`${detail.questionCount} soal pilihan ganda`}
             message={
               submission
@@ -181,10 +180,15 @@ export default function DetailTugasScreen({ navigation, route }) {
             style={tugasStyles.gap}
           />
           {submission ? (
-            <Button title="Lihat Hasil Latihan →" onPress={() => navigation.navigate(ROUTES.HASIL_LATIHAN, { assignmentId })} />
+            <Button
+              title="Lihat Hasil Latihan"
+              icon="arrow-forward"
+              onPress={() => navigation.navigate(ROUTES.HASIL_LATIHAN, { assignmentId })}
+            />
           ) : (
             <Button
-              title="Mulai Latihan →"
+              title="Mulai Latihan"
+              icon="play"
               disabled={!detail.questionCount}
               onPress={() => navigation.navigate(ROUTES.LATIHAN_SOAL, { assignmentId })}
             />
@@ -204,14 +208,14 @@ export default function DetailTugasScreen({ navigation, route }) {
 
       {!isLatihan && status === 'menunggu' && !resubmitting ? (
         <>
-          <View style={styles.skyInfo}>
-            <Ionicons name="information-circle-outline" size={18} color={colors.skyText} />
-            <Text style={styles.skyText}>
-              Nilai dan feedback akan muncul di halaman Progres setelah guru menyelesaikan penilaian.
-            </Text>
-          </View>
+          <InfoBox
+            tone="sky"
+            message="Nilai dan feedback akan muncul di halaman Progres setelah guru menyelesaikan penilaian."
+            style={tugasStyles.gap}
+          />
           <Button
-            title="Lihat Progres →"
+            title="Lihat Progres"
+            icon="arrow-forward"
             onPress={() => navigation.navigate(ROUTES.SISWA_TABS, { screen: ROUTES.PROGRES })}
             style={styles.gapSmall}
           />
@@ -221,7 +225,8 @@ export default function DetailTugasScreen({ navigation, route }) {
 
       {!isLatihan && status === 'dinilai' ? (
         <Button
-          title="Lihat Nilai & Feedback →"
+          title="Lihat Nilai & Feedback"
+          icon="arrow-forward"
           onPress={() =>
             navigation.navigate(ROUTES.DETAIL_NILAI_TUGAS, { assignmentId, submissionId: submission.id })
           }
@@ -243,11 +248,12 @@ export default function DetailTugasScreen({ navigation, route }) {
             style={styles.picker}
           />
           {pastDeadline ? (
-            <Text style={styles.warning}>Tenggat sudah lewat — pengumpulan akan ditandai terlambat.</Text>
+            <InfoBox tone="cream" message="Tenggat sudah lewat. Pengumpulan akan ditandai terlambat." style={styles.gapSmall} />
           ) : null}
-          {submitError ? <Text style={tugasStyles.error}>{submitError}</Text> : null}
+          {submitError ? <InfoBox tone="rose" message={submitError} style={styles.gapSmall} /> : null}
           <Button
-            title={resubmitting ? 'Kumpulkan Ulang →' : 'Kumpulkan Tugas →'}
+            title={resubmitting ? 'Kumpulkan Ulang' : 'Kumpulkan Tugas'}
+            icon="paper-plane"
             onPress={handleSubmit}
             loading={submitting}
             disabled={!file}
@@ -264,63 +270,60 @@ export default function DetailTugasScreen({ navigation, route }) {
               style={styles.gapSmall}
             />
           ) : null}
-          <View style={styles.beforeBox}>
-            <Text style={tugasStyles.eyebrow}>SEBELUM MENGUMPULKAN</Text>
-            <Text style={styles.beforeText}>
-              {resubmitting
-                ? 'Berkas lama akan diganti dan nilai sebelumnya dihapus. Tugas kembali masuk antrean penilaian guru.'
-                : 'Periksa nama berkas dan pastikan jawaban lengkap. Setelah terkirim, tugas masuk antrean penilaian guru.'}
-            </Text>
-          </View>
+          <AccentCard eyebrow="SEBELUM MENGUMPULKAN" tone="cream" style={styles.topGap}>
+            {resubmitting
+              ? 'Berkas lama akan diganti dan nilai sebelumnya dihapus. Tugas kembali masuk antrean penilaian guru.'
+              : 'Periksa nama berkas dan pastikan jawaban lengkap. Setelah terkirim, tugas masuk antrean penilaian guru.'}
+          </AccentCard>
         </>
       ) : null}
 
-      {!showPicker && submitError ? <Text style={[tugasStyles.error, styles.topGap]}>{submitError}</Text> : null}
+      {!showPicker && submitError ? <InfoBox tone="rose" message={submitError} style={styles.topGap} /> : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  pressed: { opacity: 0.7 },
+  pressed: { opacity: 0.75 },
   topGap: { marginTop: spacing.md },
   gapSmall: { marginBottom: spacing.sm + 2 },
-  note: { fontSize: fontSize.caption, color: colors.textMuted, marginTop: spacing.sm, textAlign: 'center' },
+  note: {
+    fontFamily: fonts.semibold,
+    fontSize: fontSize.caption,
+    color: colors.textMuted,
+    marginTop: spacing.sm,
+    textAlign: 'center',
+  },
 
   fileRow: {
     flexDirection: 'row',
     alignItems: 'center',
     padding: spacing.md,
-    paddingVertical: spacing.md + 4,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: colors.lavenderBorder,
-    backgroundColor: colors.primarySoft,
+    borderColor: '#F1ECFB',
+    backgroundColor: colors.white,
     marginBottom: spacing.md,
+    ...shadow.soft,
   },
   fileIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: radius.md,
+    width: 42,
+    height: 42,
+    borderRadius: 14,
     backgroundColor: colors.lavender,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: spacing.md,
   },
   fileText: { flex: 1 },
-  fileName: { fontSize: fontSize.body + 1, fontWeight: '700', color: colors.text, marginTop: spacing.xs },
-
-  skyInfo: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    backgroundColor: colors.sky,
-    borderRadius: radius.lg,
-    padding: spacing.md,
-    marginBottom: spacing.md,
+  fileName: { fontFamily: fonts.extrabold, fontSize: fontSize.body, color: colors.text, marginTop: 2 },
+  fileOpen: {
+    width: 32,
+    height: 32,
+    borderRadius: radius.pill,
+    backgroundColor: colors.lavender,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  skyText: { flex: 1, fontSize: fontSize.caption, color: colors.skyText, lineHeight: 18 },
-
   picker: { marginBottom: spacing.md },
-  warning: { fontSize: fontSize.caption, color: '#7A5A12', marginBottom: spacing.sm },
-  beforeBox: { backgroundColor: colors.primarySoft, borderRadius: radius.md, padding: spacing.md, marginTop: spacing.sm },
-  beforeText: { fontSize: fontSize.caption, color: colors.text, marginTop: spacing.xs, lineHeight: 18 },
 });

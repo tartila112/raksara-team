@@ -3,15 +3,16 @@
 // Pengguna yang belum punya kelas dibuka langsung di Gabung Kelas (siswa) / Buat Kelas (guru).
 // Pemilik: PJ-1.
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
-import { Button, LoadingView } from '../components';
+import { Button, LoadingView, Mascot, Screen } from '../components';
 import { useAuth } from '../context/AuthContext';
 import { needsClassOnboarding } from '../services/kelas';
-import { colors, fontSize, spacing } from '../theme';
+import { colors, fonts, fontSize, spacing } from '../theme';
 import AdminStack from './AdminStack';
 import AuthStack from './AuthStack';
 import GuruStack from './GuruStack';
+import { navigationTheme } from './options';
 import { ROUTES } from './routes';
 import SiswaStack from './SiswaStack';
 
@@ -19,14 +20,15 @@ import SiswaStack from './SiswaStack';
 // pengguna akan terlempar diam-diam ke Pilih Peran.
 function ProfileProblem({ message, onSignOut }) {
   return (
-    <View style={styles.problem}>
+    <Screen contentStyle={styles.problem}>
+      <Mascot size={120} mood="sad" style={styles.problemMascot} />
       <Text style={styles.problemTitle}>Profil akun tidak ditemukan</Text>
       <Text style={styles.problemText}>
         Akun berhasil masuk, tetapi data profilnya tidak bisa dimuat{message ? ` (${message})` : ''}. Hubungi admin, lalu
         coba masuk lagi.
       </Text>
-      <Button title="Keluar" variant="outline" onPress={onSignOut} />
-    </View>
+      <Button title="Keluar" variant="secondary" onPress={onSignOut} />
+    </Screen>
   );
 }
 
@@ -52,7 +54,7 @@ export default function RootNavigator() {
   // Layar Login/Daftar sedang memproses: AuthStack tidak boleh dilepas, apa pun status sesinya.
   if (holdAuthStack) {
     return (
-      <NavigationContainer>
+      <NavigationContainer theme={navigationTheme}>
         <AuthStack />
       </NavigationContainer>
     );
@@ -94,11 +96,25 @@ export default function RootNavigator() {
     navigator = <AdminStack initialRouteName={justSignedIn ? ROUTES.LOGIN_BERHASIL : ROUTES.ADMIN_TABS} />;
   }
 
-  return <NavigationContainer>{navigator}</NavigationContainer>;
+  return <NavigationContainer theme={navigationTheme}>{navigator}</NavigationContainer>;
 }
 
 const styles = StyleSheet.create({
-  problem: { flex: 1, justifyContent: 'center', padding: spacing.lg, backgroundColor: colors.background },
-  problemTitle: { fontSize: fontSize.title, fontWeight: '700', color: colors.text, marginBottom: spacing.sm },
-  problemText: { fontSize: fontSize.body, color: colors.textMuted, lineHeight: 20, marginBottom: spacing.lg },
+  problem: { justifyContent: 'center' },
+  problemMascot: { alignSelf: 'center', marginBottom: spacing.md },
+  problemTitle: {
+    fontFamily: fonts.black,
+    fontSize: fontSize.title,
+    color: colors.text,
+    textAlign: 'center',
+    marginBottom: spacing.sm,
+  },
+  problemText: {
+    fontFamily: fonts.regular,
+    fontSize: fontSize.body,
+    color: colors.textMuted,
+    lineHeight: 21,
+    textAlign: 'center',
+    marginBottom: spacing.lg,
+  },
 });

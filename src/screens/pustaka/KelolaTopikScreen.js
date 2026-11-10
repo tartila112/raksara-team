@@ -1,10 +1,11 @@
 // Kelola Topik (admin) — isi satu topik: materi video/audio/modul, latihan soal, dan status terbit.
-// Pemilik: PJ-2.
+// Pemilik: PJ-2 (tampilan baru: PJ-1).
 // route.params: { topicId }
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { Badge, Button, EmptyState, InfoBox, LoadingView, Screen } from '../../components';
+import { Ionicons } from '@expo/vector-icons';
+import { Badge, Button, Card, EmptyState, InfoBox, LoadingView, Screen, TopicCover } from '../../components';
 import { ROUTES } from '../../navigation/routes';
 import {
   LIBRARY_TYPE_LABELS,
@@ -17,7 +18,7 @@ import {
   updateTopic,
 } from '../../services/pustaka';
 import { fileNameFromPath } from '../../services/tugas';
-import { colors, fontSize, radius, spacing } from '../../theme';
+import { colors, fonts, fontSize, radius, shadow, spacing } from '../../theme';
 import { IconButton, TypeIcon, confirmAction, notify, pustakaStyles } from './PustakaParts';
 
 export default function KelolaTopikScreen({ navigation, route }) {
@@ -101,8 +102,8 @@ export default function KelolaTopikScreen({ navigation, route }) {
   if (!data) {
     return (
       <Screen edges={['bottom']}>
-        <Text style={pustakaStyles.error}>{error}</Text>
-        <Button title="Coba lagi" variant="outline" onPress={load} />
+        <EmptyState title="Topik gagal dimuat" message={error} mood="sad" />
+        <Button title="Coba lagi" variant="secondary" onPress={load} />
       </Screen>
     );
   }
@@ -111,64 +112,75 @@ export default function KelolaTopikScreen({ navigation, route }) {
 
   return (
     <Screen edges={['bottom']} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}>
-      <View style={styles.header}>
-        <View style={styles.headerTop}>
-          <Text style={pustakaStyles.eyebrow}>{topic.subject.toUpperCase()}</Text>
-          <Badge label={topic.is_published ? 'Terbit' : 'Draf'} tone={topic.is_published ? 'mint' : 'cream'} />
-        </View>
-        <Text style={styles.title}>{topic.title}</Text>
-        {topic.description ? (
-          <Text style={styles.description} numberOfLines={3}>
-            {topic.description}
-          </Text>
-        ) : null}
-        <View style={styles.headerActions}>
-          <Button
-            title="Ubah Info Topik"
-            variant="secondary"
-            onPress={() => navigation.navigate(ROUTES.FORM_TOPIK, { topicId })}
-            style={styles.half}
-          />
-          <Button
-            title={topic.is_published ? 'Jadikan Draf' : 'Terbitkan'}
-            variant={topic.is_published ? 'outline' : 'primary'}
-            onPress={togglePublish}
-            disabled={busy}
-            style={styles.half}
+      <View style={styles.banner}>
+        <View style={styles.clip}>
+          <TopicCover title={topic.title} subject={topic.subject} height={130} />
+          <View style={styles.subjectPill}>
+            <Ionicons name="library" size={12} color={colors.primaryDark} />
+            <Text style={styles.subjectText}>{topic.subject}</Text>
+          </View>
+          <Badge
+            label={topic.is_published ? 'Terbit' : 'Draf'}
+            tone={topic.is_published ? 'mint' : 'cream'}
+            icon={topic.is_published ? 'checkmark-circle' : 'eye-off'}
+            style={styles.status}
           />
         </View>
       </View>
 
-      {error ? <Text style={pustakaStyles.error}>{error}</Text> : null}
+      <Text style={pustakaStyles.title}>{topic.title}</Text>
+      {topic.description ? (
+        <Text style={styles.description} numberOfLines={3}>
+          {topic.description}
+        </Text>
+      ) : null}
+      <View style={styles.headerActions}>
+        <Button
+          title="Ubah Info"
+          icon="create-outline"
+          variant="secondary"
+          onPress={() => navigation.navigate(ROUTES.FORM_TOPIK, { topicId })}
+          style={styles.half}
+        />
+        <Button
+          title={topic.is_published ? 'Jadikan Draf' : 'Terbitkan'}
+          icon={topic.is_published ? 'eye-off-outline' : 'rocket-outline'}
+          variant={topic.is_published ? 'outline' : 'primary'}
+          onPress={togglePublish}
+          disabled={busy}
+          style={styles.half}
+        />
+      </View>
 
-      <Text style={pustakaStyles.sectionTitle}>Materi ({items.length})</Text>
+      {error ? <InfoBox tone="rose" message={error} style={styles.gap} /> : null}
+
+      <Text style={[pustakaStyles.sectionTitle, styles.section]}>Materi ({items.length})</Text>
       <Button
-        title="+ Tambah Video / Audio / Modul"
+        title="Tambah Video / Audio / Modul"
+        icon="add"
         onPress={() => navigation.navigate(ROUTES.FORM_MATERI_PUSTAKA, { topicId })}
-        style={pustakaStyles.gap}
+        style={styles.gap}
       />
       {items.length === 0 ? (
         <EmptyState title="Belum ada materi" message="Tambahkan materi pertama untuk topik ini." />
       ) : (
         items.map((item, index) => (
-          <Pressable
-            key={item.id}
-            onPress={() => navigation.navigate(ROUTES.MATERI_PUSTAKA, { itemId: item.id })}
-            accessibilityRole="button"
-            style={({ pressed }) => [styles.card, pressed && pustakaStyles.pressed]}
-          >
-            <View style={styles.cardTop}>
-              <TypeIcon type={item.type} size={36} />
-              <View style={styles.cardText}>
-                <Text style={pustakaStyles.eyebrow}>
-                  MATERI {index + 1} · {LIBRARY_TYPE_LABELS[item.type].toUpperCase()}
+          <Card key={item.id} onPress={() => navigation.navigate(ROUTES.MATERI_PUSTAKA, { itemId: item.id })} style={styles.item}>
+            <View style={styles.itemTop}>
+              <TypeIcon type={item.type} />
+              <View style={styles.itemText}>
+                <Text style={styles.itemEyebrow}>
+                  Materi {index + 1} · {LIBRARY_TYPE_LABELS[item.type]}
                 </Text>
-                <Text style={styles.cardTitle} numberOfLines={2}>
+                <Text style={styles.itemTitle} numberOfLines={2}>
                   {item.title}
                 </Text>
-                <Text style={styles.meta} numberOfLines={1}>
-                  {isExternalUrl(item.file_url) ? item.file_url : fileNameFromPath(item.file_url)}
-                </Text>
+                <View style={styles.fileRow}>
+                  <Ionicons name={isExternalUrl(item.file_url) ? 'link-outline' : 'attach-outline'} size={12} color={colors.textMuted} />
+                  <Text style={styles.meta} numberOfLines={1}>
+                    {isExternalUrl(item.file_url) ? item.file_url : fileNameFromPath(item.file_url)}
+                  </Text>
+                </View>
               </View>
             </View>
             <View style={styles.actions}>
@@ -182,24 +194,33 @@ export default function KelolaTopikScreen({ navigation, route }) {
               />
               <IconButton icon="trash-outline" label="Hapus materi" danger disabled={busy} onPress={() => confirmDelete(item)} />
             </View>
-          </Pressable>
+          </Card>
         ))
       )}
 
       <Text style={[pustakaStyles.sectionTitle, styles.section]}>Latihan soal</Text>
-      <View style={styles.quiz}>
-        <Text style={styles.quizTitle}>{questionCount ? `${questionCount} soal pilihan ganda` : 'Belum ada soal'}</Text>
-        <Text style={styles.meta}>Nilai dihitung otomatis (0–100). Pengguna bisa mengulang latihan dan melihat pembahasan.</Text>
+      <Card style={styles.quiz}>
+        <View style={styles.quizHead}>
+          <View style={styles.quizIcon}>
+            <Ionicons name="list" size={20} color="#B4541B" />
+          </View>
+          <View style={styles.itemText}>
+            <Text style={styles.quizTitle}>{questionCount ? `${questionCount} soal pilihan ganda` : 'Belum ada soal'}</Text>
+            <Text style={styles.quizMeta}>Nilai dihitung otomatis (0–100). Pengguna bisa mengulang dan melihat pembahasan.</Text>
+          </View>
+        </View>
         <Button
-          title={questionCount ? 'Kelola Soal' : '+ Buat Soal Latihan'}
+          title={questionCount ? 'Kelola Soal' : 'Buat Soal Latihan'}
+          icon={questionCount ? 'create-outline' : 'add'}
           onPress={() => navigation.navigate(ROUTES.KELOLA_SOAL_PUSTAKA, { topicId })}
           style={styles.quizButton}
         />
-      </View>
+      </Card>
 
       {!topic.is_published ? (
         <InfoBox
           tone="cream"
+          icon="eye-off"
           title="Topik masih draf"
           message="Siswa dan guru belum bisa melihat topik ini. Tekan Terbitkan setelah materi dan soal siap."
           style={styles.section}
@@ -208,6 +229,7 @@ export default function KelolaTopikScreen({ navigation, route }) {
 
       <Button
         title="Lihat sebagai Pengguna"
+        icon="eye-outline"
         variant="outline"
         onPress={() => navigation.navigate(ROUTES.DETAIL_TOPIK, { topicId })}
         style={styles.section}
@@ -217,37 +239,57 @@ export default function KelolaTopikScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  header: { backgroundColor: colors.primarySoft, borderRadius: radius.lg, padding: spacing.md + 2, marginBottom: spacing.lg },
-  headerTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  title: { fontSize: fontSize.title, fontWeight: '700', color: colors.text, marginTop: spacing.xs },
-  description: { fontSize: fontSize.caption + 1, color: colors.textMuted, lineHeight: 19, marginTop: spacing.xs },
+  gap: { marginBottom: spacing.md },
+  section: { marginTop: spacing.lg },
+
+  banner: { borderRadius: radius.xl, backgroundColor: colors.white, marginBottom: spacing.md, ...shadow.soft },
+  clip: { borderRadius: radius.xl, overflow: 'hidden' },
+  subjectPill: {
+    position: 'absolute',
+    top: spacing.sm + 4,
+    left: spacing.sm + 4,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: 4,
+    borderRadius: radius.pill,
+    backgroundColor: 'rgba(255,255,255,0.92)',
+  },
+  subjectText: { fontFamily: fonts.extrabold, fontSize: fontSize.caption, color: colors.primaryDark },
+  status: { position: 'absolute', top: spacing.sm + 4, right: spacing.sm + 4 },
+  description: { fontFamily: fonts.regular, fontSize: fontSize.body, color: colors.textMuted, lineHeight: 21, marginTop: spacing.xs },
   headerActions: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md },
   half: { flex: 1, paddingHorizontal: spacing.sm },
 
-  card: {
-    borderWidth: 1,
-    borderColor: colors.lavenderBorder,
-    borderRadius: radius.lg,
-    padding: spacing.md,
-    marginBottom: spacing.sm + 2,
-    backgroundColor: colors.background,
-  },
-  cardTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  cardText: { flex: 1 },
-  cardTitle: { fontSize: fontSize.body + 1, fontWeight: '700', color: colors.text, marginTop: 2 },
-  meta: { fontSize: fontSize.caption - 1, color: colors.textMuted, marginTop: 2 },
+  item: { marginBottom: spacing.sm + 2 },
+  itemTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  itemText: { flex: 1 },
+  itemEyebrow: { fontFamily: fonts.bold, fontSize: fontSize.caption - 1, color: colors.textMuted },
+  itemTitle: { fontFamily: fonts.extrabold, fontSize: fontSize.body + 1, color: colors.text, marginTop: 1 },
+  fileRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 3 },
+  meta: { flex: 1, fontFamily: fonts.semibold, fontSize: fontSize.caption - 1, color: colors.textMuted },
   actions: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
-    gap: spacing.xs,
-    marginTop: spacing.sm,
-    paddingTop: spacing.sm,
+    gap: spacing.xs + 2,
+    marginTop: spacing.sm + 2,
+    paddingTop: spacing.sm + 2,
     borderTopWidth: 1,
     borderTopColor: colors.border,
   },
 
-  section: { marginTop: spacing.lg },
-  quiz: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.md },
-  quizTitle: { fontSize: fontSize.subtitle, fontWeight: '700', color: colors.text },
+  quiz: { borderWidth: 1.5, borderColor: colors.peachBorder },
+  quizHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  quizIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    backgroundColor: colors.peach,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  quizTitle: { fontFamily: fonts.black, fontSize: fontSize.subtitle, color: colors.text },
+  quizMeta: { fontFamily: fonts.regular, fontSize: fontSize.caption, color: colors.textMuted, marginTop: 2, lineHeight: 17 },
   quizButton: { marginTop: spacing.md },
 });

@@ -1,18 +1,16 @@
-// Menyimpan sesi login dan profil (termasuk role siswa/guru). Pemilik: PJ-1.
+// Menyimpan sesi login dan profil (termasuk role siswa/guru/admin). Pemilik: PJ-1.
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 
 const AuthContext = createContext(null);
 
+// Hasil baca profil terakhir, beserta id pengguna pemiliknya.
+const EMPTY_PROFILE = { userId: null, data: null, error: null };
+
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
-  const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(Boolean(supabase));
-  // Id pengguna yang profilnya sudah selesai dibaca (berhasil atau gagal).
-  const [profileFor, setProfileFor] = useState(null);
-  const [profileError, setProfileError] = useState(null);
-  // Hanya untuk pengembangan: melihat tampilan siswa/guru tanpa login.
-  const [previewRole, setPreviewRole] = useState(null);
+  const [profileState, setProfileState] = useState(EMPTY_PROFILE);
   // true selama layar Login/Daftar sedang memproses: RootNavigator tetap menampilkan AuthStack
   // walau sesi sudah ada, supaya layar tidak berpindah sebelum prosesnya selesai.
   const [holdAuthStack, setHoldAuthStack] = useState(false);
@@ -21,7 +19,7 @@ export function AuthProvider({ children }) {
   const [justSignedIn, setJustSignedIn] = useState(false);
 
   useEffect(() => {
-    if (!supabase) return;
+    if (!supabase) return undefined;
 
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session);
@@ -38,13 +36,10 @@ export function AuthProvider({ children }) {
 
   const userId = session?.user?.id;
 
+  // Baca profil setiap kali pengguna yang login berganti. Saat keluar tidak perlu mengosongkan
+  // apa pun: profil hanya dipakai bila userId-nya sama dengan pengguna yang sedang login.
   useEffect(() => {
-    if (!supabase || !userId) {
-      setProfile(null);
-      setProfileError(null);
-      setProfileFor(null);
-      return;
-    }
+    if (!supabase || !userId) return undefined;
 
     let active = true;
     supabase
@@ -56,9 +51,7 @@ export function AuthProvider({ children }) {
         if (!active) return;
         if (error) console.warn('[auth] gagal memuat profil:', error.message);
         else if (__DEV__) console.log('[auth] profil dimuat:', data?.role, data?.full_name);
-        setProfile(data ?? null);
-        setProfileError(error ? error.message : null);
-        setProfileFor(userId);
+        setProfileState({ userId, data: data ?? null, error: error ? error.message : null });
       });
 
     return () => {
@@ -71,30 +64,28 @@ export function AuthProvider({ children }) {
     if (!supabase || !userId) return;
     const { data, error } = await supabase.from('profiles').select('*').eq('id', userId).single();
     if (error) throw error;
-    setProfile(data);
+    setProfileState({ userId, data, error: null });
   }, [userId]);
 
-  // Dihitung, bukan disimpan: true sejak sesi ada sampai profil pengguna itu selesai dibaca,
-  // tanpa jeda satu render seperti flag yang di-set di dalam effect.
-  const profileLoading = Boolean(supabase && userId) && profileFor !== userId;
+  const profileIsCurrent = Boolean(userId) && profileState.userId === userId;
+  const profile = profileIsCurrent ? profileState.data : null;
+  // true sejak sesi ada sampai profil pengguna itu selesai dibaca (berhasil atau gagal).
+  const profileLoading = Boolean(supabase && userId) && !profileIsCurrent;
 
   const value = {
     session,
     profile,
-    role: profile?.role ?? previewRole, // 'siswa' | 'guru' | null
+    role: profile?.role ?? null, // 'siswa' | 'guru' | 'admin' | null
     loading: loading || profileLoading,
     initializing: loading, // hanya pengecekan sesi tersimpan saat aplikasi dibuka
     profileLoading,
-    profileError,
-    isPreview: !session && Boolean(previewRole),
-    startPreview: __DEV__ ? setPreviewRole : () => {},
+    profileError: profileIsCurrent ? profileState.error : null,
     holdAuthStack,
     setHoldAuthStack,
     justSignedIn,
     setJustSignedIn,
     refreshProfile,
     signOut: async () => {
-      setPreviewRole(null);
       setJustSignedIn(false);
       await supabase?.auth.signOut();
     },

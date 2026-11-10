@@ -1,37 +1,55 @@
 // Materi (tab siswa) — daftar materi per kelas beserta status selesai.
-// Pemilik: PJ-2.
-// Gaya kartu mengikuti "Lanjutkan belajar" di mockup Beranda: materi berikutnya disorot ungu,
-// materi selesai hijau.
+// Pemilik: PJ-2 (tampilan baru: PJ-1).
+// Materi berikutnya yang belum selesai disorot, materi yang sudah selesai berwarna hijau.
 import { useCallback, useState } from 'react';
 import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
-import { Button, EmptyState, LoadingView, ProgressBar, Screen } from '../../components';
+import { Button, Card, EmptyState, InfoBox, LoadingView, ProgressBar, ProgressRing, Screen } from '../../components';
 import { ROUTES } from '../../navigation/routes';
 import { getJoinedClasses } from '../../services/kelas';
 import { MATERIAL_TYPE_LABELS, getMyMaterialsByClass } from '../../services/materi';
-import { colors, fontSize, radius, spacing } from '../../theme';
+import { colors, fonts, fontSize, gradients, radius, shadow, spacing } from '../../theme';
+import { toneFor } from '../../theme/tones';
 import { TYPE_ICONS } from './MateriParts';
 
-function MaterialCard({ material, position, isNext, onPress }) {
+function MaterialCard({ material, position, isNext, tone, onPress }) {
   const done = material.is_completed;
-  const tone = done ? styles.cardDone : isNext ? styles.cardNext : styles.cardIdle;
-  const eyebrow = isNext ? 'MATERI BERIKUTNYA' : `BAB ${position} · ${MATERIAL_TYPE_LABELS[material.type].toUpperCase()}`;
+  const label = `Bab ${position} · ${MATERIAL_TYPE_LABELS[material.type]}`;
 
-  return (
-    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [styles.card, tone, pressed && styles.pressed]}>
-      <View style={styles.cardIcon}>
-        <Ionicons name={TYPE_ICONS[material.type]} size={20} color={colors.text} />
+  const content = (
+    <>
+      <View style={[styles.cardIcon, { backgroundColor: done ? colors.white : isNext ? 'rgba(255,255,255,0.25)' : tone.bg }]}>
+        <Ionicons
+          name={TYPE_ICONS[material.type]}
+          size={20}
+          color={done ? colors.successDark : isNext ? colors.white : tone.ink}
+        />
       </View>
       <View style={styles.cardText}>
-        <Text style={styles.cardEyebrow}>{eyebrow}</Text>
-        <Text style={styles.cardTitle} numberOfLines={2}>
+        <Text style={[styles.cardEyebrow, isNext && styles.textOnGradient, done && styles.textDone]}>
+          {isNext ? 'Lanjutkan belajar' : label}
+        </Text>
+        <Text style={[styles.cardTitle, isNext && styles.textOnGradient]} numberOfLines={2}>
           {material.title}
         </Text>
       </View>
-      <View style={styles.cardAction}>
-        <Ionicons name={done ? 'checkmark' : 'arrow-forward'} size={18} color={done ? colors.successDark : colors.text} />
+      <View style={[styles.cardAction, done && styles.cardActionDone]}>
+        <Ionicons name={done ? 'checkmark' : 'arrow-forward'} size={18} color={done ? colors.white : colors.primary} />
       </View>
+    </>
+  );
+
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [styles.cardShell, pressed && styles.pressed]}>
+      {isNext ? (
+        <LinearGradient colors={gradients.primary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.card, styles.cardNext]}>
+          {content}
+        </LinearGradient>
+      ) : (
+        <View style={[styles.card, done ? styles.cardDone : styles.cardIdle]}>{content}</View>
+      )}
     </Pressable>
   );
 }
@@ -42,10 +60,10 @@ export default function DaftarMateriScreen({ navigation }) {
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
-    setError(null);
     try {
       const [classes, groups] = await Promise.all([getJoinedClasses(), getMyMaterialsByClass()]);
       setData({ classCount: classes.length, groups });
+      setError(null);
     } catch (e) {
       setError(e.message);
     }
@@ -67,49 +85,60 @@ export default function DaftarMateriScreen({ navigation }) {
 
   const all = data?.groups.flatMap((group) => group.materials) ?? [];
   const completed = all.filter((item) => item.is_completed).length;
+  const ratio = all.length ? completed / all.length : 0;
 
   return (
     <Screen edges={[]} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}>
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? <InfoBox tone="rose" message={error} style={styles.gap} /> : null}
 
       {data && data.classCount === 0 ? (
         <View>
           <EmptyState title="Kamu belum bergabung ke kelas" message="Gabung kelas dengan kode dari guru untuk melihat materi." />
-          <Button title="Gabung Kelas" onPress={() => navigation.navigate(ROUTES.GABUNG_KELAS)} />
+          <Button title="Gabung Kelas" icon="arrow-forward" onPress={() => navigation.navigate(ROUTES.GABUNG_KELAS)} />
         </View>
       ) : data ? (
         <>
-          <View style={styles.summary}>
-            <View style={styles.summaryRow}>
-              <View>
-                <Text style={styles.summaryLabel}>Materi selesai</Text>
-                <Text style={styles.summaryValue}>
-                  {completed}/{all.length}
-                </Text>
-              </View>
-              <Ionicons name="book" size={34} color={colors.violet} />
+          <Card style={styles.summary}>
+            <ProgressRing value={ratio} size={78} stroke={9}>
+              <Text style={styles.ringValue}>{Math.round(ratio * 100)}%</Text>
+            </ProgressRing>
+            <View style={styles.summaryText}>
+              <Text style={styles.summaryTitle}>Materi selesai</Text>
+              <Text style={styles.summaryValue}>
+                {completed} dari {all.length} materi
+              </Text>
+              <Text style={styles.summaryHint}>
+                {all.length && completed === all.length ? 'Semua materi sudah selesai. Hebat!' : 'Lanjutkan dari materi yang disorot.'}
+              </Text>
             </View>
-            <ProgressBar value={all.length ? completed / all.length : 0} style={styles.summaryBar} />
-          </View>
+          </Card>
 
           {all.length === 0 ? (
             <EmptyState title="Belum ada materi" message="Materi dari guru akan muncul di sini." />
           ) : (
             data.groups.map((group) => {
               const nextId = group.materials.find((item) => !item.is_completed)?.id;
+              const tone = toneFor(group.class.subject);
+              const groupDone = group.materials.filter((item) => item.is_completed).length;
               return (
                 <View key={group.class.id} style={styles.group}>
-                  <Text style={styles.groupTitle}>{group.class.subject}</Text>
-                  <Text style={styles.groupMeta}>
-                    {group.class.name} · {group.materials.filter((item) => item.is_completed).length}/{group.materials.length}{' '}
-                    selesai
-                  </Text>
+                  <View style={styles.groupHead}>
+                    <View style={[styles.groupDot, { backgroundColor: tone.color }]} />
+                    <View style={styles.groupText}>
+                      <Text style={styles.groupTitle}>{group.class.subject}</Text>
+                      <Text style={styles.groupMeta}>
+                        {group.class.name} · {groupDone}/{group.materials.length} selesai
+                      </Text>
+                    </View>
+                  </View>
+                  <ProgressBar value={group.materials.length ? groupDone / group.materials.length : 0} height={6} style={styles.groupBar} />
                   {group.materials.map((material, index) => (
                     <MaterialCard
                       key={material.id}
                       material={material}
                       position={index + 1}
                       isNext={material.id === nextId}
+                      tone={tone}
                       onPress={() =>
                         navigation.navigate(material.type === 'video' ? ROUTES.VIDEO_MATERI : ROUTES.DETAIL_MATERI, {
                           materialId: material.id,
@@ -128,49 +157,43 @@ export default function DaftarMateriScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  error: { color: colors.danger, fontSize: fontSize.caption, marginBottom: spacing.md },
-  summary: { backgroundColor: colors.periwinkle, borderRadius: radius.lg, padding: spacing.md + 4, marginBottom: spacing.lg },
-  summaryRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  summaryLabel: { fontSize: fontSize.caption + 1, color: colors.primaryDark },
-  summaryValue: { fontSize: fontSize.heading + 4, fontWeight: '700', color: colors.text },
-  summaryBar: { marginTop: spacing.md, backgroundColor: 'rgba(255,255,255,0.7)' },
+  gap: { marginBottom: spacing.md },
+  pressed: { transform: [{ scale: 0.98 }] },
+
+  summary: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.lg },
+  ringValue: { fontFamily: fonts.black, fontSize: fontSize.body + 1, color: colors.text },
+  summaryText: { flex: 1, marginLeft: spacing.md },
+  summaryTitle: { fontFamily: fonts.bold, fontSize: fontSize.caption + 1, color: colors.textMuted },
+  summaryValue: { fontFamily: fonts.black, fontSize: fontSize.title, color: colors.text, marginTop: 2 },
+  summaryHint: { fontFamily: fonts.regular, fontSize: fontSize.caption, color: colors.textMuted, marginTop: 2 },
 
   group: { marginBottom: spacing.md },
-  groupTitle: { fontSize: fontSize.subtitle, fontWeight: '700', color: colors.text },
-  groupMeta: { fontSize: fontSize.caption, color: colors.textMuted, marginBottom: spacing.sm },
+  groupHead: { flexDirection: 'row', alignItems: 'center' },
+  groupDot: { width: 10, height: 10, borderRadius: 5, marginRight: spacing.sm + 2 },
+  groupText: { flex: 1 },
+  groupTitle: { fontFamily: fonts.black, fontSize: fontSize.subtitle, color: colors.text },
+  groupMeta: { fontFamily: fonts.semibold, fontSize: fontSize.caption, color: colors.textMuted },
+  groupBar: { marginTop: spacing.sm, marginBottom: spacing.md },
 
-  card: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: radius.lg + 4,
-    borderWidth: 1,
-    padding: spacing.md,
-    paddingVertical: spacing.lg,
-    marginBottom: spacing.sm + 2,
-  },
-  cardIdle: { backgroundColor: colors.background, borderColor: colors.lavenderBorder },
-  cardNext: { backgroundColor: colors.violetSoft, borderColor: colors.violetSoft },
-  cardDone: { backgroundColor: colors.mint, borderColor: colors.mint },
-  pressed: { opacity: 0.75 },
-  cardIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: colors.background,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: spacing.md,
-  },
+  cardShell: { marginBottom: spacing.sm + 2, borderRadius: radius.lg, ...shadow.soft },
+  card: { flexDirection: 'row', alignItems: 'center', borderRadius: radius.lg, padding: spacing.md, minHeight: 78 },
+  cardIdle: { backgroundColor: colors.white, borderWidth: 1, borderColor: '#F1ECFB' },
+  cardNext: { borderWidth: 0 },
+  cardDone: { backgroundColor: colors.mint, borderWidth: 1, borderColor: colors.mintBorder },
+  cardIcon: { width: 44, height: 44, borderRadius: 15, alignItems: 'center', justifyContent: 'center', marginRight: spacing.md },
   cardText: { flex: 1 },
-  cardEyebrow: { fontSize: fontSize.caption - 2, fontWeight: '700', color: colors.primaryDark, letterSpacing: 0.3 },
-  cardTitle: { fontSize: fontSize.subtitle + 1, fontWeight: '700', color: colors.text, marginTop: 2 },
+  cardEyebrow: { fontFamily: fonts.bold, fontSize: fontSize.caption - 1, color: colors.primary },
+  cardTitle: { fontFamily: fonts.extrabold, fontSize: fontSize.body + 1, color: colors.text, marginTop: 2 },
+  textOnGradient: { color: colors.white },
+  textDone: { color: colors.successDark },
   cardAction: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: colors.background,
+    width: 36,
+    height: 36,
+    borderRadius: radius.pill,
+    backgroundColor: colors.white,
     alignItems: 'center',
     justifyContent: 'center',
     marginLeft: spacing.sm,
   },
+  cardActionDone: { backgroundColor: colors.success },
 });

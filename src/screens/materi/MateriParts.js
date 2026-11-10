@@ -1,12 +1,13 @@
-// Potongan tampilan bersama layar Detail Materi & Video Materi. Pemilik: PJ-2.
+// Potongan tampilan bersama layar Detail Materi & Video Materi. Pemilik: PJ-2 (tampilan baru: PJ-1).
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Button, SegmentedControl } from '../../components';
+import { Button, InfoBox, SegmentedControl } from '../../components';
 import { useAuth } from '../../context/AuthContext';
 import { ROUTES } from '../../navigation/routes';
 import { setMaterialCompleted } from '../../services/materi';
-import { colors, fontSize, spacing } from '../../theme';
+import { colors, fonts, fontSize, radius, spacing } from '../../theme';
+import { playFeedback } from '../../lib/feedback';
 
 export const TYPE_ICONS = { gambar: 'image-outline', video: 'play-circle-outline', modul: 'document-text-outline' };
 
@@ -42,6 +43,7 @@ export function MaterialActions({ detail, navigation, onCompleted }) {
   async function markCompleted() {
     if (isCompleted) return;
     await setMaterialCompleted(material.id, true);
+    playFeedback('materi');
     onCompleted?.();
   }
 
@@ -62,6 +64,7 @@ export function MaterialActions({ detail, navigation, onCompleted }) {
       <View>
         <Button
           title="Edit Materi"
+          icon="create-outline"
           onPress={() => navigation.navigate(ROUTES.TAMBAH_MATERI, { materialId: material.id })}
           style={styles.gap}
         />
@@ -80,15 +83,18 @@ export function MaterialActions({ detail, navigation, onCompleted }) {
     <View>
       {isCompleted ? (
         <View style={styles.done}>
-          <Ionicons name="checkmark-circle" size={18} color={colors.successDark} />
+          <View style={styles.doneIcon}>
+            <Ionicons name="checkmark" size={14} color={colors.white} />
+          </View>
           <Text style={styles.doneText}>Materi ini sudah kamu selesaikan</Text>
         </View>
       ) : null}
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? <InfoBox tone="rose" message={error} style={styles.gap} /> : null}
 
       {latihan ? (
         <Button
           title="Lanjut ke Latihan Soal"
+          icon="arrow-forward"
           loading={saving}
           onPress={() =>
             run(async () => {
@@ -101,12 +107,19 @@ export function MaterialActions({ detail, navigation, onCompleted }) {
       ) : null}
 
       {!isCompleted && !latihan ? (
-        <Button title="Tandai Selesai" loading={saving} onPress={() => run(markCompleted)} style={styles.gap} />
+        <Button
+          title="Tandai Selesai"
+          icon="checkmark"
+          loading={saving}
+          onPress={() => run(markCompleted)}
+          style={styles.gap}
+        />
       ) : null}
 
       {next && (isCompleted || latihan) ? (
         <Button
-          title="Materi Berikutnya →"
+          title="Materi Berikutnya"
+          icon="arrow-forward"
           variant={latihan ? 'secondary' : 'primary'}
           onPress={() => navigation.replace(ROUTES.DETAIL_MATERI, { materialId: next.id })}
         />
@@ -118,7 +131,22 @@ export function MaterialActions({ detail, navigation, onCompleted }) {
 const styles = StyleSheet.create({
   tabs: { marginBottom: spacing.md },
   gap: { marginBottom: spacing.sm + 2 },
-  error: { color: colors.danger, fontSize: fontSize.caption, marginBottom: spacing.sm },
-  done: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginBottom: spacing.md },
-  doneText: { fontSize: fontSize.caption + 1, color: colors.successDark, fontWeight: '600' },
+  done: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginBottom: spacing.md,
+    padding: spacing.sm + 2,
+    borderRadius: radius.lg,
+    backgroundColor: colors.mint,
+  },
+  doneIcon: {
+    width: 22,
+    height: 22,
+    borderRadius: radius.pill,
+    backgroundColor: colors.success,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  doneText: { fontFamily: fonts.extrabold, fontSize: fontSize.caption + 1, color: colors.successDark },
 });

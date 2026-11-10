@@ -1,49 +1,112 @@
 // Tugas (tab guru) — daftar tugas & latihan per kelas, ringkasan pengumpulan, dan buat tugas baru.
-// Pemilik: PJ-2.
+// Pemilik: PJ-2 (tampilan baru: PJ-1).
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
-import { Badge, Button, EmptyState, LoadingView, Screen, SelectInput } from '../../components';
+import { RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { Badge, Button, Card, ClassPicker, EmptyState, InfoBox, LoadingView, ProgressBar, Screen, StatTile } from '../../components';
 import useTeachingClass from '../../hooks/useTeachingClass';
 import { ROUTES } from '../../navigation/routes';
 import { getClassAssignmentsSummary, isPastDeadline } from '../../services/tugas';
-import { colors, fontSize, radius, spacing } from '../../theme';
+import { colors, fonts, fontSize, spacing } from '../../theme';
+import { toneFor } from '../../theme/tones';
 import { formatShortDateTime } from './TugasParts';
 
+async function fetchSummary(classId) {
+  return { classId, ...(await getClassAssignmentsSummary(classId)) };
+}
+
+function AssignmentCard({ item, memberCount, subject, onPress }) {
+  const isLatihan = item.type === 'latihan';
+  const tone = toneFor(subject);
+  const late = item.deadline && isPastDeadline(item);
+  return (
+    <Card onPress={onPress}>
+      <View style={styles.cardTop}>
+        <View style={[styles.cardIcon, { backgroundColor: tone.bg }]}>
+          <Ionicons name={isLatihan ? 'list' : 'document-text'} size={20} color={tone.ink} />
+        </View>
+        <View style={styles.cardText}>
+          <Text style={styles.eyebrow}>{isLatihan ? `Latihan · ${item.questionCount} soal` : 'Tugas berkas'}</Text>
+          <Text style={styles.cardTitle} numberOfLines={2}>
+            {item.title}
+          </Text>
+          {item.toGradeCount > 0 ? (
+            <Badge label={`${item.toGradeCount} perlu dinilai`} tone="cream" icon="alert-circle" style={styles.badge} />
+          ) : null}
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+      </View>
+
+      <View style={styles.metaRow}>
+        <Ionicons name="calendar-outline" size={13} color={late ? colors.danger : colors.textMuted} />
+        <Text style={[styles.meta, late && styles.metaLate]} numberOfLines={1}>
+          {item.deadline ? `${late ? 'Lewat tenggat' : 'Tenggat'} ${formatShortDateTime(item.deadline)}` : 'Tanpa tenggat'}
+        </Text>
+      </View>
+      {item.material?.title ? (
+        <View style={styles.metaRow}>
+          <Ionicons name="book-outline" size={13} color={colors.textMuted} />
+          <Text style={styles.meta} numberOfLines={1}>
+            {item.material.title}
+          </Text>
+        </View>
+      ) : null}
+
+      <View style={styles.progressRow}>
+        <ProgressBar value={memberCount ? item.submittedCount / memberCount : 0} height={6} style={styles.progress} />
+        <Text style={styles.progressText}>
+          {item.submittedCount}/{memberCount} mengumpulkan
+        </Text>
+      </View>
+    </Card>
+  );
+}
+
 export default function PilihTugasPenilaianScreen({ navigation }) {
-  const { classes, classId, kelas, loading: loadingClasses, error: classError, reload, selectProps } = useTeachingClass();
+  const { classes, classId, setClassId, kelas, loading: loadingClasses, error: classError, reload } = useTeachingClass();
   const [data, setData] = useState(null); // { classId, memberCount, assignments }
   const [error, setError] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
 
-  const load = useCallback(async () => {
-    if (!classId) return;
-    setError(null);
-    try {
-      setData({ classId, ...(await getClassAssignmentsSummary(classId)) });
-    } catch (e) {
-      setError(e.message);
-    }
-  }, [classId]);
-
+  // Muat saat kelas berganti atau daftar kelas dimuat ulang (setiap layar mendapat fokus).
+  // setState hanya di dalam .then supaya tidak memicu render berantai.
   useEffect(() => {
-    load();
-  }, [load, classes]);
+    if (!classId) return undefined;
+    let active = true;
+    fetchSummary(classId)
+      .then((result) => {
+        if (!active) return;
+        setData(result);
+        setError(null);
+      })
+      .catch((e) => active && setError(e.message));
+    return () => {
+      active = false;
+    };
+  }, [classId, classes]);
 
-  async function handleRefresh() {
+  const handleRefresh = useCallback(async () => {
     setRefreshing(true);
     await reload();
-    await load();
+    if (classId) {
+      try {
+        setData(await fetchSummary(classId));
+        setError(null);
+      } catch (e) {
+        setError(e.message);
+      }
+    }
     setRefreshing(false);
-  }
+  }, [reload, classId]);
 
   if (loadingClasses) return <LoadingView />;
 
   if (!classes.length) {
     return (
       <Screen edges={[]}>
-        {classError ? <Text style={styles.error}>{classError}</Text> : null}
+        {classError ? <InfoBox tone="rose" message={classError} style={styles.gap} /> : null}
         <EmptyState title="Belum ada kelas" message="Buat kelas dulu sebelum memberi tugas." />
-        <Button title="Buat Kelas" onPress={() => navigation.navigate(ROUTES.BUAT_KELAS)} />
+        <Button title="Buat Kelas" icon="add" onPress={() => navigation.navigate(ROUTES.BUAT_KELAS)} />
       </Screen>
     );
   }
@@ -53,10 +116,15 @@ export default function PilihTugasPenilaianScreen({ navigation }) {
 
   return (
     <Screen edges={[]} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}>
-      <SelectInput {...selectProps} />
-      <Button title="+ Buat Tugas / Latihan" onPress={() => navigation.navigate(ROUTES.BUAT_TUGAS, { classId })} style={styles.add} />
+      <ClassPicker classes={classes} classId={classId} onChange={setClassId} />
+      <Button
+        title="Buat Tugas / Latihan"
+        icon="add"
+        onPress={() => navigation.navigate(ROUTES.BUAT_TUGAS, { classId })}
+        style={styles.add}
+      />
 
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? <InfoBox tone="rose" message={error} style={styles.gap} /> : null}
 
       {!ready ? (
         <LoadingView />
@@ -65,52 +133,20 @@ export default function PilihTugasPenilaianScreen({ navigation }) {
       ) : (
         <>
           <View style={styles.stats}>
-            <View style={[styles.stat, styles.statCream]}>
-              <Text style={styles.statLabel}>Perlu dinilai</Text>
-              <Text style={styles.statValue}>{toGrade}</Text>
-            </View>
-            <View style={[styles.stat, styles.statLavender]}>
-              <Text style={styles.statLabel}>Tugas & latihan</Text>
-              <Text style={styles.statValue}>{data.assignments.length}</Text>
-            </View>
+            <StatTile icon="alert-circle" value={toGrade} label="Perlu dinilai" tone="cream" />
+            <StatTile icon="documents" value={data.assignments.length} label="Tugas & latihan" tone="lavender" />
+            <StatTile icon="people" value={data.memberCount} label="Siswa" tone="sky" />
           </View>
 
-          {data.assignments.map((item) => {
-            const isLatihan = item.type === 'latihan';
-            return (
-              <Pressable
-                key={item.id}
-                onPress={() => navigation.navigate(ROUTES.DAFTAR_PENGUMPULAN, { assignmentId: item.id })}
-                accessibilityRole="button"
-                style={({ pressed }) => [styles.card, item.toGradeCount > 0 && styles.cardAccent, pressed && styles.pressed]}
-              >
-                <View style={styles.cardTop}>
-                  <Text style={styles.cardTitle} numberOfLines={2}>
-                    {item.title}
-                  </Text>
-                  {item.toGradeCount > 0 ? (
-                    <Badge label={`${item.toGradeCount} perlu dinilai`} tone="cream" />
-                  ) : (
-                    <Badge label={isLatihan ? 'Latihan' : 'Tugas'} tone="lavender" />
-                  )}
-                </View>
-                <Text style={styles.meta} numberOfLines={1}>
-                  {[
-                    item.deadline
-                      ? `${isPastDeadline(item) ? 'Lewat tenggat' : 'Tenggat'} ${formatShortDateTime(item.deadline)}`
-                      : 'Tanpa tenggat',
-                    item.material?.title,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </Text>
-                <Text style={styles.meta}>
-                  {item.submittedCount}/{data.memberCount} siswa mengumpulkan
-                  {isLatihan ? ` · ${item.questionCount} soal` : ''}
-                </Text>
-              </Pressable>
-            );
-          })}
+          {data.assignments.map((item) => (
+            <AssignmentCard
+              key={item.id}
+              item={item}
+              memberCount={data.memberCount}
+              subject={kelas?.subject}
+              onPress={() => navigation.navigate(ROUTES.DAFTAR_PENGUMPULAN, { assignmentId: item.id })}
+            />
+          ))}
         </>
       )}
     </Screen>
@@ -118,27 +154,22 @@ export default function PilihTugasPenilaianScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
+  gap: { marginBottom: spacing.md },
   add: { marginBottom: spacing.lg },
-  error: { color: colors.danger, fontSize: fontSize.caption, marginBottom: spacing.md },
   stats: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md },
-  stat: { flex: 1, borderRadius: radius.lg, borderWidth: 1, padding: spacing.md },
-  statCream: { backgroundColor: colors.cream, borderColor: colors.creamBorder },
-  statLavender: { backgroundColor: colors.primarySoft, borderColor: colors.lavenderBorder },
-  statLabel: { fontSize: fontSize.caption, fontWeight: '600', color: colors.primaryDark },
-  statValue: { fontSize: fontSize.heading + 4, fontWeight: '700', color: colors.text, marginTop: spacing.xs },
-  card: {
-    borderWidth: 1,
-    borderColor: colors.lavenderBorder,
-    borderLeftWidth: 3,
-    borderLeftColor: colors.lavenderBorder,
-    borderRadius: radius.lg,
-    padding: spacing.md,
-    marginBottom: spacing.sm + 2,
-    backgroundColor: colors.background,
-  },
-  cardAccent: { borderLeftColor: colors.warning },
-  pressed: { opacity: 0.7 },
-  cardTop: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm, marginBottom: spacing.xs },
-  cardTitle: { flex: 1, fontSize: fontSize.body + 1, fontWeight: '700', color: colors.text },
-  meta: { fontSize: fontSize.caption, color: colors.textMuted, marginTop: 2 },
+
+  cardTop: { flexDirection: 'row', alignItems: 'center' },
+  cardIcon: { width: 44, height: 44, borderRadius: 15, alignItems: 'center', justifyContent: 'center', marginRight: spacing.md },
+  cardText: { flex: 1, paddingRight: spacing.sm },
+  eyebrow: { fontFamily: fonts.bold, fontSize: fontSize.caption - 1, color: colors.primary },
+  cardTitle: { fontFamily: fonts.extrabold, fontSize: fontSize.body + 1, color: colors.text, marginTop: 1 },
+  badge: { alignSelf: 'flex-start', marginTop: spacing.xs + 2 },
+
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: spacing.sm },
+  meta: { flex: 1, fontFamily: fonts.semibold, fontSize: fontSize.caption, color: colors.textMuted },
+  metaLate: { color: colors.danger },
+
+  progressRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.md },
+  progress: { flex: 1 },
+  progressText: { fontFamily: fonts.bold, fontSize: fontSize.caption, color: colors.textMuted },
 });

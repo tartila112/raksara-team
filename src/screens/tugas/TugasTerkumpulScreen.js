@@ -1,28 +1,28 @@
 // Tugas Terkumpul — konfirmasi berkas jawaban berhasil dikumpulkan.
-// Pemilik: PJ-2.
+// Pemilik: PJ-2 (tampilan baru: PJ-1).
 // route.params: { assignmentId } — dibuka dari Detail Tugas setelah kumpul (navigation.replace).
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Button, LoadingView, Screen } from '../../components';
+import { Button, Card, InfoBox, LoadingView, Mascot, Screen, Sparkle } from '../../components';
 import { ROUTES } from '../../navigation/routes';
 import { fileNameFromPath, getAssignmentDetail } from '../../services/tugas';
-import { colors, fontSize, radius, spacing } from '../../theme';
-import { ScreenTitle, tugasStyles } from './TugasParts';
+import { colors, fonts, fontSize, radius, spacing } from '../../theme';
 
-// ISO → 'Rabu 21.40'
+// ISO → 'Rabu, 21.40'
 function formatDayTime(isoString) {
   const date = new Date(isoString);
-  const day = date.toLocaleDateString('id-ID', { weekday: 'long' });
-  return `${day} ${String(date.getHours()).padStart(2, '0')}.${String(date.getMinutes()).padStart(2, '0')}`;
+  const day = date.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short' });
+  return `${day}, ${String(date.getHours()).padStart(2, '0')}.${String(date.getMinutes()).padStart(2, '0')}`;
 }
 
-function Row({ label, value }) {
+function Row({ icon, label, value, last }) {
   return (
-    <View style={styles.row}>
-      <Text style={styles.rowLabel} numberOfLines={1}>
-        {label}
-      </Text>
+    <View style={[styles.row, !last && styles.rowBorder]}>
+      <View style={styles.rowIcon}>
+        <Ionicons name={icon} size={16} color={colors.primary} />
+      </View>
+      <Text style={styles.rowLabel}>{label}</Text>
       <Text style={styles.rowValue} numberOfLines={1}>
         {value}
       </Text>
@@ -46,37 +46,40 @@ export default function TugasTerkumpulScreen({ navigation, route }) {
   const submission = detail?.submission;
 
   return (
-    <Screen>
-      <ScreenTitle>Tugas Terkumpul</ScreenTitle>
-
-      <View style={styles.checkBox}>
-        <Ionicons name="checkmark-sharp" size={72} color={colors.successDark} />
+    <Screen contentStyle={styles.content}>
+      <View style={styles.hero}>
+        <Sparkle size={18} color="#FFC24B" twinkle style={styles.sparkleLeft} />
+        <Sparkle size={14} color={colors.pink} twinkle style={styles.sparkleRight} />
+        <Mascot size={150} mood="celebrate" />
       </View>
-      <View style={styles.banner}>
-        <Text style={styles.bannerText}>Tugas berhasil dikumpulkan</Text>
-      </View>
+      <Text style={styles.title}>Tugas Terkumpul!</Text>
+      <Text style={styles.subtitle}>Berkasmu sudah terkirim dan masuk antrean penilaian guru.</Text>
 
-      {error ? <Text style={tugasStyles.error}>{error}</Text> : null}
+      {error ? <InfoBox tone="rose" message={error} style={styles.gap} /> : null}
       {detail && submission ? (
-        <>
-          <Row label={detail.assignment.title} value={fileNameFromPath(submission.file_url) ?? '-'} />
-          <Row label="Waktu kirim" value={formatDayTime(submission.submitted_at)} />
-          <View style={styles.status}>
-            <Text style={styles.statusText}>
-              Status: Menunggu penilaian{detail.late ? ' · terlambat' : ''}
+        <Card>
+          <Row icon="document-text-outline" label="Tugas" value={detail.assignment.title} />
+          <Row icon="attach-outline" label="Berkas" value={fileNameFromPath(submission.file_url) ?? '-'} />
+          <Row icon="time-outline" label="Waktu kirim" value={formatDayTime(submission.submitted_at)} last />
+          <View style={[styles.status, detail.late && styles.statusLate]}>
+            <Ionicons name="hourglass-outline" size={14} color={detail.late ? colors.creamText : colors.primaryDark} />
+            <Text style={[styles.statusText, detail.late && styles.statusTextLate]}>
+              Menunggu penilaian{detail.late ? ' · terlambat' : ''}
             </Text>
           </View>
-        </>
+        </Card>
       ) : null}
 
+      <View style={styles.spacer} />
       <Button
         title="Lihat Progres"
+        icon="arrow-forward"
         onPress={() => navigation.navigate(ROUTES.SISWA_TABS, { screen: ROUTES.PROGRES })}
         style={styles.gap}
       />
       <Button
         title="Kembali ke Beranda"
-        variant="outline"
+        variant="secondary"
         onPress={() => navigation.navigate(ROUTES.SISWA_TABS, { screen: ROUTES.DASHBOARD_SISWA })}
       />
     </Screen>
@@ -84,42 +87,46 @@ export default function TugasTerkumpulScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  checkBox: {
-    height: 120,
+  content: { paddingTop: spacing.xl },
+  gap: { marginBottom: spacing.sm + 2 },
+  hero: { alignItems: 'center', justifyContent: 'center', height: 170 },
+  sparkleLeft: { position: 'absolute', left: '24%', top: '8%' },
+  sparkleRight: { position: 'absolute', right: '22%', top: '36%' },
+  title: { fontFamily: fonts.black, fontSize: fontSize.heading + 2, color: colors.text, textAlign: 'center' },
+  subtitle: {
+    fontFamily: fonts.regular,
+    fontSize: fontSize.body,
+    color: colors.textMuted,
+    textAlign: 'center',
+    lineHeight: 21,
+    marginTop: spacing.xs,
+    marginBottom: spacing.lg,
+  },
+
+  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: spacing.sm + 2 },
+  rowBorder: { borderBottomWidth: 1, borderBottomColor: colors.border },
+  rowIcon: {
+    width: 30,
+    height: 30,
+    borderRadius: 10,
+    backgroundColor: colors.lavender,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.mint,
-    borderWidth: 1,
-    borderColor: colors.mintBorder,
-    borderRadius: radius.lg,
-    marginBottom: spacing.sm + 2,
+    marginRight: spacing.sm + 2,
   },
-  banner: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    paddingVertical: spacing.sm + 2,
-    alignItems: 'center',
-    marginBottom: spacing.md,
-  },
-  bannerText: { fontSize: fontSize.body, fontWeight: '700', color: colors.text },
-  row: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-    paddingVertical: spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  rowLabel: { flexShrink: 1, fontSize: fontSize.body, color: colors.text },
-  rowValue: { flexShrink: 1, fontSize: fontSize.body, color: colors.text, textAlign: 'right' },
+  rowLabel: { fontFamily: fonts.semibold, fontSize: fontSize.body, color: colors.textMuted },
+  rowValue: { flex: 1, textAlign: 'right', marginLeft: spacing.md, fontFamily: fonts.bold, fontSize: fontSize.body, color: colors.text },
   status: {
-    backgroundColor: colors.lavender,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: spacing.md,
+    padding: spacing.sm + 2,
     borderRadius: radius.md,
-    padding: spacing.md - 4,
-    paddingHorizontal: spacing.md,
-    marginVertical: spacing.md,
+    backgroundColor: colors.lavender,
   },
-  statusText: { fontSize: fontSize.body, color: colors.primaryDark, fontWeight: '600' },
-  gap: { marginBottom: spacing.sm + 2 },
+  statusLate: { backgroundColor: colors.cream },
+  statusText: { fontFamily: fonts.extrabold, fontSize: fontSize.caption + 1, color: colors.primaryDark },
+  statusTextLate: { color: colors.creamText },
+  spacer: { flex: 1, minHeight: spacing.lg },
 });

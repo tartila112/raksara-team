@@ -1,140 +1,130 @@
-// Pilih Peran — Tabel 2.1 no. 1 — memilih masuk sebagai siswa atau guru.
+// Pilih Peran — Tabel 2.1 no. 1 — halaman pertama: memilih masuk sebagai siswa, guru, atau pengelola.
 // Pemilik: PJ-1.
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Button, Screen } from '../../components';
-import { useAuth } from '../../context/AuthContext';
+import { InfoBox, Mascot, RoleArt, Screen, Sparkle, Wordmark } from '../../components';
 import { isSupabaseConfigured } from '../../lib/supabase';
 import { ROUTES } from '../../navigation/routes';
-import { colors, fontSize, radius, spacing } from '../../theme';
+import { colors, fonts, fontSize, radius, shadow, spacing } from '../../theme';
 
-function RoleCard({ icon, iconColor, title, subtitle, style, onPress }) {
+const ROLES = [
+  { role: 'siswa', title: 'Saya Siswa', subtitle: 'Gabung kelas, pelajari materi, dan kerjakan tugas' },
+  { role: 'guru', title: 'Saya Guru', subtitle: 'Kelola kelas, materi, tugas, dan presensi' },
+  { role: 'admin', title: 'Pengelola Materi', subtitle: 'Unggah materi umum dan latihan soal untuk semua' },
+];
+
+function RoleCard({ role, title, subtitle, onPress }) {
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      style={({ pressed }) => [styles.card, style, pressed && styles.pressed]}
+      accessibilityLabel={title}
+      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
-      <View style={styles.iconCircle}>
-        <Ionicons name={icon} size={20} color={iconColor} />
-      </View>
+      <RoleArt variant={role} size={60} />
       <View style={styles.cardText}>
         <Text style={styles.cardTitle}>{title}</Text>
         <Text style={styles.cardSubtitle}>{subtitle}</Text>
+      </View>
+      <View style={styles.chevron}>
+        <Ionicons name="chevron-forward" size={18} color={colors.primary} />
       </View>
     </Pressable>
   );
 }
 
 export default function PilihPeranScreen({ navigation }) {
-  const { startPreview } = useAuth();
-
   return (
-    <Screen>
-      <Text style={styles.title}>Pilih Peran</Text>
+    <Screen contentStyle={styles.content}>
+      <Wordmark size={22} style={styles.wordmark} />
 
-      <View style={[styles.card, styles.intro]}>
-        <View style={styles.iconCircle}>
-          <Ionicons name="book" size={20} color={colors.primary} />
-        </View>
-        <View style={styles.cardText}>
-          <Text style={styles.cardTitle}>Belajar lebih terarah</Text>
-          <Text style={styles.cardSubtitle}>Satu ruang belajar untuk siswa dan guru</Text>
+      <View style={styles.hero}>
+        <Mascot size={130} mood="wink" />
+        <View style={styles.bubble}>
+          <View style={styles.bubbleTail} />
+          <Text style={styles.bubbleTitle}>Hai, aku Raksa!</Text>
+          <Text style={styles.bubbleText}>Teman belajarmu di RAKSARA. Kamu masuk sebagai apa?</Text>
+          <Sparkle size={14} color={colors.orange} twinkle style={styles.bubbleSparkle} />
         </View>
       </View>
 
-      <Text style={styles.pill}>Pilih peran untuk melanjutkan</Text>
+      <Text style={styles.title}>Pilih peranmu</Text>
+      <Text style={styles.subtitle}>Tampilan dan fitur menyesuaikan peran yang kamu pilih.</Text>
 
-      <RoleCard
-        icon="school"
-        iconColor={colors.primary}
-        title="Saya Siswa"
-        subtitle="Gabung kelas dan akses materi"
-        style={styles.siswa}
-        onPress={() => navigation.navigate(ROUTES.LOGIN, { role: 'siswa' })}
-      />
-      <RoleCard
-        icon="easel"
-        iconColor={colors.warning}
-        title="Saya Guru"
-        subtitle="Kelola kelas, materi, tugas, dan presensi"
-        style={styles.guru}
-        onPress={() => navigation.navigate(ROUTES.LOGIN, { role: 'guru' })}
-      />
-      <RoleCard
-        icon="library"
-        iconColor={colors.violet}
-        title="Pengelola Materi"
-        subtitle="Unggah materi umum dan latihan soal untuk semua pengguna"
-        style={styles.admin}
-        onPress={() => navigation.navigate(ROUTES.LOGIN, { role: 'admin' })}
-      />
+      {ROLES.map((item) => (
+        <RoleCard key={item.role} {...item} onPress={() => navigation.navigate(ROUTES.LOGIN, { role: item.role })} />
+      ))}
 
       {!isSupabaseConfigured ? (
-        <Text style={styles.warning}>.env belum diisi — login belum bisa dipakai. Lihat SETUP.md.</Text>
-      ) : null}
-
-      {__DEV__ ? (
-        <View style={styles.devBox}>
-          <Text style={styles.devTitle}>Mode pengembangan</Text>
-          <Text style={styles.devText}>Lihat tampilan tanpa login. Tidak muncul di build rilis.</Text>
-          <Button title="Pratinjau sebagai Siswa" variant="outline" style={styles.gap} onPress={() => startPreview('siswa')} />
-          <Button title="Pratinjau sebagai Guru" variant="outline" style={styles.gap} onPress={() => startPreview('guru')} />
-          <Button title="Pratinjau sebagai Pengelola Materi" variant="outline" onPress={() => startPreview('admin')} />
-        </View>
+        <InfoBox
+          tone="rose"
+          title="Koneksi belum diatur"
+          message="File .env belum diisi, jadi login belum bisa dipakai. Lihat SETUP.md."
+          style={styles.warning}
+        />
       ) : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: fontSize.heading + 2, fontWeight: '700', color: colors.text, marginBottom: spacing.xl },
+  content: { paddingTop: spacing.md },
+  wordmark: { alignSelf: 'center', marginBottom: spacing.lg },
+
+  hero: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.lg },
+  bubble: {
+    flex: 1,
+    marginLeft: spacing.sm,
+    padding: spacing.md,
+    borderRadius: radius.lg,
+    backgroundColor: colors.white,
+    ...shadow.soft,
+  },
+  bubbleTail: {
+    position: 'absolute',
+    left: -6,
+    top: 28,
+    width: 14,
+    height: 14,
+    backgroundColor: colors.white,
+    transform: [{ rotate: '45deg' }],
+  },
+  bubbleTitle: { fontFamily: fonts.extrabold, fontSize: fontSize.subtitle, color: colors.primaryDark },
+  bubbleText: { fontFamily: fonts.regular, fontSize: fontSize.caption + 1, color: colors.textMuted, marginTop: 2, lineHeight: 18 },
+  bubbleSparkle: { position: 'absolute', right: spacing.sm, top: spacing.sm },
+
+  title: { fontFamily: fonts.black, fontSize: fontSize.heading, color: colors.text },
+  subtitle: {
+    fontFamily: fonts.regular,
+    fontSize: fontSize.body,
+    color: colors.textMuted,
+    marginTop: spacing.xs,
+    marginBottom: spacing.lg,
+  },
+
   card: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 1,
-    borderRadius: radius.md,
     padding: spacing.md,
-    paddingVertical: spacing.md + 4,
     marginBottom: spacing.md,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: '#F1ECFB',
+    backgroundColor: colors.white,
+    ...shadow.soft,
   },
-  pressed: { opacity: 0.7 },
-  intro: { backgroundColor: colors.primarySoft, borderColor: colors.lavenderBorder },
-  siswa: { backgroundColor: colors.mint, borderColor: colors.mintBorder },
-  guru: { backgroundColor: colors.cream, borderColor: colors.creamBorder },
-  admin: { backgroundColor: colors.lavender, borderColor: colors.lavenderBorder },
-  iconCircle: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: colors.background,
+  pressed: { transform: [{ scale: 0.98 }] },
+  cardText: { flex: 1, marginHorizontal: spacing.md },
+  cardTitle: { fontFamily: fonts.extrabold, fontSize: fontSize.subtitle, color: colors.text },
+  cardSubtitle: { fontFamily: fonts.regular, fontSize: fontSize.caption + 1, color: colors.textMuted, marginTop: 2, lineHeight: 18 },
+  chevron: {
+    width: 32,
+    height: 32,
+    borderRadius: radius.pill,
+    backgroundColor: colors.lavender,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: spacing.md,
   },
-  cardText: { flex: 1 },
-  cardTitle: { fontSize: fontSize.subtitle, fontWeight: '700', color: colors.text },
-  cardSubtitle: { fontSize: fontSize.caption, color: colors.textMuted, marginTop: 2 },
-  pill: {
-    textAlign: 'center',
-    fontSize: fontSize.caption + 1,
-    color: colors.textMuted,
-    backgroundColor: colors.lavender,
-    borderRadius: radius.pill,
-    paddingVertical: spacing.xs,
-    marginBottom: spacing.md,
-    overflow: 'hidden',
-  },
-  gap: { marginBottom: spacing.sm },
-  warning: { color: colors.danger, fontSize: fontSize.caption, marginTop: spacing.sm, textAlign: 'center' },
-  devBox: {
-    marginTop: spacing.lg,
-    padding: spacing.md,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: colors.border,
-    borderRadius: radius.md,
-  },
-  devTitle: { fontSize: fontSize.body, fontWeight: '600', color: colors.text },
-  devText: { fontSize: fontSize.caption, color: colors.textMuted, marginBottom: spacing.md },
+
+  warning: { marginTop: spacing.sm },
 });
