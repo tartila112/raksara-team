@@ -1,9 +1,12 @@
 // Ekspor semua komponen bersama: import { Button, Card } from '../../components';
 export { default as AppTextInput } from './AppTextInput';
+export { default as Avatar, initials } from './Avatar';
 export { default as Badge } from './Badge';
 export { default as Button } from './Button';
 export { default as Card } from './Card';
 export { default as ChoiceChips } from './ChoiceChips';
+export { default as ClassPicker, classLabel } from './ClassPicker';
+export { default as DateTimeField, formatDateLabel, formatTimeLabel } from './DateTimeField';
 export { default as EmptyNote } from './EmptyNote';
 export { default as EmptyState } from './EmptyState';
 export { default as FilePickerField } from './FilePickerField';

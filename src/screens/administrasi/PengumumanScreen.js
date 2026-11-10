@@ -5,11 +5,14 @@
 import { useCallback, useState } from 'react';
 import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { Button, Card, EmptyState, InfoBox, LoadingView } from '../../components';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Ionicons } from '@expo/vector-icons';
+import { Avatar, Button, Card, EmptyState, InfoBox, LoadingView, Screen, ScreenHeader } from '../../components';
 import { useAuth } from '../../context/AuthContext';
 import { ROUTES } from '../../navigation/routes';
 import { deleteAnnouncement, formatDateTime, getAnnouncements } from '../../services/administrasi';
-import { colors, fontSize, radius, spacing } from '../../theme';
+import { colors, fonts, fontSize, gradients, radius, spacing } from '../../theme';
+import { toneFor } from '../../theme/tones';
 
 const ALL = 'all';
 
@@ -25,9 +28,9 @@ export default function PengumumanScreen({ navigation, route }) {
   const [notice, setNotice] = useState(route.params?.notice ?? null);
 
   const load = useCallback(async () => {
-    setError(null);
     try {
       setAnnouncements(await getAnnouncements());
+      setError(null);
     } catch (e) {
       setError(e.message);
     }
@@ -79,28 +82,31 @@ export default function PengumumanScreen({ navigation, route }) {
   const items = filter === ALL ? all : all.filter((item) => item.class_id === filter);
 
   return (
-    <ScrollView
-      contentContainerStyle={styles.content}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}
-    >
-      <Text style={styles.title}>Pengumuman Kelas</Text>
-      <Text style={styles.subtitle}>
-        {isGuru ? 'Pengumuman yang kamu kirim ke kelas-kelasmu.' : 'Informasi terbaru dari guru di kelas yang kamu ikuti.'}
-      </Text>
+    <Screen edges={['bottom']} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}>
+      <ScreenHeader
+        subtitle={isGuru ? 'Pengumuman yang kamu kirim ke kelas-kelasmu.' : 'Informasi terbaru dari guru di kelas yang kamu ikuti.'}
+        style={styles.intro}
+      />
 
-      {notice ? <InfoBox tone="mint" title="Berhasil" message={notice} style={styles.gapLarge} /> : null}
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {notice ? <InfoBox tone="mint" title="Berhasil" message={notice} style={styles.gap} /> : null}
+      {error ? <InfoBox tone="rose" message={error} style={styles.gap} /> : null}
 
       {isGuru ? (
         <Button
-          title="+ Buat Pengumuman"
+          title="Buat Pengumuman"
+          icon="add"
           onPress={() => navigation.navigate(ROUTES.BUAT_PENGUMUMAN, filter === ALL ? undefined : { classId: filter })}
-          style={styles.gapLarge}
+          style={styles.gap}
         />
       ) : null}
 
       {classes.length > 1 ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.filters}
+          style={styles.filterScroll}
+        >
           {[{ id: ALL, name: 'Semua' }, ...classes].map((kelas) => {
             const selected = filter === kelas.id;
             return (
@@ -109,9 +115,16 @@ export default function PengumumanScreen({ navigation, route }) {
                 onPress={() => setFilter(kelas.id)}
                 accessibilityRole="button"
                 accessibilityState={{ selected }}
-                style={[styles.chip, selected && styles.chipSelected]}
               >
-                <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{kelas.name}</Text>
+                {selected ? (
+                  <LinearGradient colors={gradients.violet} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.chip}>
+                    <Text style={[styles.chipText, styles.chipTextSelected]}>{kelas.name}</Text>
+                  </LinearGradient>
+                ) : (
+                  <View style={[styles.chip, styles.chipIdle]}>
+                    <Text style={styles.chipText}>{kelas.name}</Text>
+                  </View>
+                )}
               </Pressable>
             );
           })}
@@ -121,18 +134,21 @@ export default function PengumumanScreen({ navigation, route }) {
       {!error && items.length === 0 ? (
         <EmptyState
           title="Belum ada pengumuman"
-          message={isGuru ? 'Tekan “+ Buat Pengumuman” untuk mengirim informasi ke siswa.' : 'Pengumuman dari guru akan muncul di sini.'}
+          message={isGuru ? 'Tekan “Buat Pengumuman” untuk mengirim informasi ke siswa.' : 'Pengumuman dari guru akan muncul di sini.'}
         />
       ) : null}
 
       {items.map((item) => {
         const isOpen = Boolean(expanded[item.id]);
         const isLong = item.content.length > 160 || item.content.split('\n').length > 4;
+        const tone = toneFor(item.class?.subject ?? item.class?.name);
         return (
-          <Card key={item.id}>
+          <Card key={item.id} style={styles.card}>
+            <View style={[styles.stripe, { backgroundColor: tone.color }]} />
             <View style={styles.cardHeader}>
-              <View style={styles.classBadge}>
-                <Text style={styles.classBadgeText} numberOfLines={1}>
+              <View style={[styles.classBadge, { backgroundColor: tone.bg }]}>
+                <Ionicons name="megaphone" size={12} color={tone.ink} />
+                <Text style={[styles.classBadgeText, { color: tone.ink }]} numberOfLines={1}>
                   {item.class?.name ?? 'Kelas'}
                 </Text>
               </View>
@@ -145,61 +161,71 @@ export default function PengumumanScreen({ navigation, route }) {
             </Text>
 
             <View style={styles.cardFooter}>
-              <Text style={styles.author}>{item.author?.full_name ?? 'Guru'}</Text>
+              <Avatar name={item.author?.full_name ?? 'Guru'} size={26} />
+              <Text style={styles.author} numberOfLines={1}>
+                {item.author?.full_name ?? 'Guru'}
+              </Text>
               {isLong ? (
                 <Pressable onPress={() => toggleExpanded(item.id)} hitSlop={8}>
                   <Text style={styles.link}>{isOpen ? 'Tutup' : 'Selengkapnya'}</Text>
                 </Pressable>
               ) : null}
               {isGuru ? (
-                <Pressable onPress={() => handleDelete(item)} hitSlop={8} style={styles.deleteButton}>
-                  <Text style={styles.deleteText}>Hapus</Text>
+                <Pressable
+                  onPress={() => handleDelete(item)}
+                  hitSlop={8}
+                  style={styles.deleteButton}
+                  accessibilityRole="button"
+                  accessibilityLabel="Hapus pengumuman"
+                >
+                  <Ionicons name="trash-outline" size={16} color={colors.danger} />
                 </Pressable>
               ) : null}
             </View>
           </Card>
         );
       })}
-    </ScrollView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { flexGrow: 1, padding: spacing.lg, backgroundColor: colors.background },
-  title: { fontSize: fontSize.heading, fontWeight: '700', color: colors.text },
-  subtitle: { fontSize: fontSize.body, color: colors.textMuted, marginTop: spacing.xs, marginBottom: spacing.lg },
-  error: { color: colors.danger, fontSize: fontSize.caption, marginBottom: spacing.md },
-  gapLarge: { marginBottom: spacing.lg },
+  intro: { marginBottom: spacing.md },
+  gap: { marginBottom: spacing.md },
 
-  filters: { gap: spacing.sm, paddingBottom: spacing.md },
-  chip: {
-    paddingVertical: spacing.xs + 2,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.lavenderBorder,
-    backgroundColor: colors.background,
-  },
-  chipSelected: { backgroundColor: colors.dark, borderColor: colors.dark },
-  chipText: { fontSize: fontSize.caption, fontWeight: '600', color: colors.text },
-  chipTextSelected: { color: colors.background },
+  filterScroll: { marginHorizontal: -spacing.lg, marginBottom: spacing.md },
+  filters: { gap: spacing.sm, paddingHorizontal: spacing.lg },
+  chip: { paddingVertical: spacing.xs + 3, paddingHorizontal: spacing.md, borderRadius: radius.pill },
+  chipIdle: { backgroundColor: colors.white, borderWidth: 1.5, borderColor: colors.lavenderBorder },
+  chipText: { fontFamily: fonts.bold, fontSize: fontSize.caption + 1, color: colors.text },
+  chipTextSelected: { color: colors.white },
 
+  card: { overflow: 'hidden', paddingLeft: spacing.md + 6 },
+  stripe: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 5 },
   cardHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.sm },
   classBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     flexShrink: 1,
     marginRight: spacing.sm,
-    paddingVertical: 2,
+    paddingVertical: 3,
     paddingHorizontal: spacing.sm,
     borderRadius: radius.pill,
-    backgroundColor: colors.lavender,
   },
-  classBadgeText: { fontSize: fontSize.caption, fontWeight: '700', color: colors.primaryDark },
-  date: { fontSize: fontSize.caption, color: colors.textMuted },
-  cardTitle: { fontSize: fontSize.subtitle, fontWeight: '700', color: colors.text, marginBottom: spacing.xs },
-  body: { fontSize: fontSize.body, color: colors.text, lineHeight: 20 },
-  cardFooter: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.sm },
-  author: { flex: 1, fontSize: fontSize.caption, color: colors.textMuted },
-  link: { fontSize: fontSize.caption, fontWeight: '700', color: colors.primaryDark },
-  deleteButton: { marginLeft: spacing.md },
-  deleteText: { fontSize: fontSize.caption, fontWeight: '700', color: colors.danger },
+  classBadgeText: { fontFamily: fonts.extrabold, fontSize: fontSize.caption - 1 },
+  date: { fontFamily: fonts.semibold, fontSize: fontSize.caption - 1, color: colors.textMuted },
+  cardTitle: { fontFamily: fonts.extrabold, fontSize: fontSize.subtitle, color: colors.text, marginBottom: spacing.xs },
+  body: { fontFamily: fonts.regular, fontSize: fontSize.body, color: colors.text, lineHeight: 21 },
+  cardFooter: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.md, gap: spacing.sm },
+  author: { flex: 1, fontFamily: fonts.semibold, fontSize: fontSize.caption, color: colors.textMuted },
+  link: { fontFamily: fonts.extrabold, fontSize: fontSize.caption, color: colors.primary },
+  deleteButton: {
+    width: 32,
+    height: 32,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.rose,
+  },
 });

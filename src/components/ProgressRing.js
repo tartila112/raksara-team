@@ -55,5 +55,6 @@ export default function ProgressRing({ value, size = 96, stroke = 10, children, 
 
 const styles = StyleSheet.create({
   rotate: { transform: [{ rotate: '-90deg' }] },
-  center: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
+  // Ditulis manual: StyleSheet.absoluteFillObject sudah dihapus di React Native terbaru.
+  center: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
 });
