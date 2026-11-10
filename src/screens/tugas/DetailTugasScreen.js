@@ -20,6 +20,7 @@ import {
 } from '../../services/tugas';
 import { colors, fonts, fontSize, radius, shadow, spacing } from '../../theme';
 import { AccentCard, AssignmentHeaderCard, InfoPills, STATUS_META, formatShortDateTime, tugasStyles } from './TugasParts';
+import { playFeedback } from '../../lib/feedback';
 
 const FILE_TYPES = ['application/pdf', 'application/zip', 'application/x-zip-compressed', 'image/*'];
 
@@ -46,6 +47,8 @@ function FileRow({ label, name, onPress }) {
     </Pressable>
   );
 }
+
+
 
 export default function DetailTugasScreen({ navigation, route }) {
   const { assignmentId } = route.params ?? {};
@@ -103,6 +106,7 @@ export default function DetailTugasScreen({ navigation, route }) {
     setSubmitting(true);
     try {
       await submitTugas(assignmentId, file);
+      playFeedback('kirim');
       navigation.replace(ROUTES.TUGAS_TERKUMPUL, { assignmentId });
     } catch (e) {
       setSubmitError(e.message);

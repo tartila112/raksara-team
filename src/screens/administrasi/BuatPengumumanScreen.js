@@ -19,6 +19,7 @@ import { ROUTES } from '../../navigation/routes';
 import { createAnnouncement } from '../../services/administrasi';
 import { getTeachingClasses } from '../../services/kelas';
 import { spacing } from '../../theme';
+import { playFeedback } from '../../lib/feedback';
 
 const TITLE_MAX = 100;
 const CONTENT_MAX = 1000;
@@ -60,6 +61,7 @@ export default function BuatPengumumanScreen({ navigation, route }) {
     setSending(true);
     try {
       await createAnnouncement({ classId: kelas.id, title, content });
+      playFeedback('simpan');
       navigation.replace(ROUTES.PENGUMUMAN, { notice: `Pengumuman terkirim ke ${kelas.name}.` });
     } catch (e) {
       setErrors({ form: e.message });

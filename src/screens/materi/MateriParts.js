@@ -7,6 +7,7 @@ import { useAuth } from '../../context/AuthContext';
 import { ROUTES } from '../../navigation/routes';
 import { setMaterialCompleted } from '../../services/materi';
 import { colors, fonts, fontSize, radius, spacing } from '../../theme';
+import { playFeedback } from '../../lib/feedback';
 
 export const TYPE_ICONS = { gambar: 'image-outline', video: 'play-circle-outline', modul: 'document-text-outline' };
 
@@ -42,6 +43,7 @@ export function MaterialActions({ detail, navigation, onCompleted }) {
   async function markCompleted() {
     if (isCompleted) return;
     await setMaterialCompleted(material.id, true);
+    playFeedback('materi');
     onCompleted?.();
   }
 

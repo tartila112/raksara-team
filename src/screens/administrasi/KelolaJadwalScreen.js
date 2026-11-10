@@ -30,6 +30,7 @@ import {
 import { getTeachingClasses } from '../../services/kelas';
 import { colors, fonts, fontSize, radius, spacing } from '../../theme';
 import { toneFor } from '../../theme/tones';
+import { playFeedback } from '../../lib/feedback';
 
 const EMPTY_FORM = { day: '', start: null, end: null, room: '' };
 const pad = (number) => String(number).padStart(2, '0');
@@ -170,6 +171,7 @@ export default function KelolaJadwalScreen({ navigation, route }) {
       } else {
         await createSchedule({ classId, ...fields });
       }
+      playFeedback('simpan');
       closeForm();
       setNotice(`Jadwal ${form.day} ${formatTime(startTime)}–${formatTime(endTime)} tersimpan.`);
       await loadSchedules(classId);

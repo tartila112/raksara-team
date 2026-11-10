@@ -13,6 +13,7 @@ import { useAuth } from '../../context/AuthContext';
 import { ROUTES } from '../../navigation/routes';
 import { getAssignmentDetail, getQuestions, submitLatihan } from '../../services/tugas';
 import { colors, fonts, fontSize, gradients, radius, shadow, spacing } from '../../theme';
+import { playFeedback } from '../../lib/feedback';
 
 function OptionRow({ option, selected, onPress }) {
   return (
@@ -94,6 +95,7 @@ export default function LatihanSoalScreen({ navigation, route }) {
     setSubmitting(true);
     try {
       await submitLatihan(assignmentId, answers);
+      playFeedback('latihan');
       submitted.current = true;
       navigation.replace(ROUTES.HASIL_LATIHAN, { assignmentId });
     } catch (e) {

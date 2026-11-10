@@ -10,6 +10,7 @@ import { KKM_PERCENT, scorePercent } from '../../services/progres';
 import { fileNameFromPath, getSubmission, getSubmissionFileUrl, gradeSubmission, isLate, scoreLabel } from '../../services/tugas';
 import { colors, fonts, fontSize, radius, shadow, spacing } from '../../theme';
 import { InfoPills, formatScore, formatShortDateTime, tugasStyles } from './TugasParts';
+import { playFeedback } from '../../lib/feedback';
 
 export default function DetailPenilaianScreen({ navigation, route }) {
   const { submissionId } = route.params ?? {};
@@ -63,6 +64,7 @@ export default function DetailPenilaianScreen({ navigation, route }) {
     setSaving(true);
     try {
       const updated = await gradeSubmission(submissionId, { score: value, feedback: feedback.trim() });
+      playFeedback('simpan');
       setSubmission((current) => ({ ...current, ...updated }));
       setSaved(true);
     } catch (e) {

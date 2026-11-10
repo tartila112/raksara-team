@@ -15,6 +15,7 @@ import { ROUTES } from '../../navigation/routes';
 import { getLibraryQuestions, getLibraryTopic, submitLibraryQuiz } from '../../services/pustaka';
 import { colors, fonts, fontSize, gradients, radius, shadow, spacing } from '../../theme';
 import { confirmAction } from './PustakaParts';
+import { playFeedback } from '../../lib/feedback';
 
 function OptionRow({ option, selected, onPress }) {
   return (
@@ -122,6 +123,7 @@ export default function LatihanPustakaScreen({ navigation, route }) {
     setSubmitting(true);
     try {
       await submitLibraryQuiz(topicId, answers);
+      playFeedback('latihan');
       submitted.current = true;
       navigation.replace(ROUTES.HASIL_LATIHAN_PUSTAKA, { topicId });
     } catch (e) {

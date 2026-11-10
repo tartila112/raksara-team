@@ -25,6 +25,7 @@ import { getTeachingClasses } from '../../services/kelas';
 import { getMaterials } from '../../services/materi';
 import { createAssignment, fileNameFromPath, getAssignment, updateAssignment, uploadAttachment } from '../../services/tugas';
 import { colors, fonts, fontSize, gradients, radius, spacing } from '../../theme';
+import { playFeedback } from '../../lib/feedback';
 
 const NO_MATERIAL = 'Tidak dikaitkan ke materi';
 
@@ -196,12 +197,14 @@ export default function BuatTugasScreen({ navigation, route }) {
           max_score: fields.maxScore,
           attachment_url: attachmentUrl,
         });
+        playFeedback('simpan');
         Alert.alert('Tersimpan', 'Perubahan tugas sudah disimpan.');
         navigation.goBack();
         return;
       }
 
       const created = await createAssignment({ classId, type, ...fields });
+      playFeedback('simpan');
       if (type === 'latihan') {
         navigation.replace(ROUTES.TAMBAH_SOAL, { assignmentId: created.id });
       } else {

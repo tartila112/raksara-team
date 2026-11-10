@@ -14,7 +14,7 @@ import { useAuth } from '../../context/AuthContext';
 import { getMaterialDetail, getMaterialUrl, setMaterialCompleted, youtubeId, youtubeThumbnail } from '../../services/materi';
 import { colors, fonts, fontSize, radius, shadow, spacing } from '../../theme';
 import { MaterialActions, MateriTabs } from './MateriParts';
-
+import { playFeedback } from '../../lib/feedback';
 // 265 detik → '04:25'
 function formatClock(seconds) {
   const total = Math.max(0, Math.floor(seconds || 0));
@@ -90,7 +90,10 @@ export default function VideoMateriScreen({ navigation, route }) {
   const handleEnded = useCallback(() => {
     if (role !== 'siswa' || !detail || detail.isCompleted) return;
     setMaterialCompleted(detail.material.id, true)
-      .then(() => setDetail((current) => (current ? { ...current, isCompleted: true } : current)))
+            .then(() => {
+        playFeedback('materi');
+        setDetail((current) => (current ? { ...current, isCompleted: true } : current));
+      })
       .catch(() => {});
   }, [role, detail]);
 

@@ -25,6 +25,7 @@ import {
 import { fileNameFromPath } from '../../services/tugas';
 import { colors, fonts, fontSize, gradients, radius, shadow, spacing } from '../../theme';
 import { TYPE_ICONS, TYPE_TONES, formatClock, pustakaStyles } from './PustakaParts';
+import { playFeedback } from '../../lib/feedback';
 
 const SPEEDS = [1, 1.25, 1.5, 2, 0.75];
 
@@ -205,6 +206,7 @@ export default function MateriPustakaScreen({ navigation, route }) {
   const markCompleted = useCallback(async () => {
     if (isAdmin || !detail || detail.isCompleted) return;
     await setLibraryItemCompleted(detail.item.id, true);
+    playFeedback('materi');
     setDetail((current) => (current ? { ...current, isCompleted: true } : current));
   }, [isAdmin, detail]);
 

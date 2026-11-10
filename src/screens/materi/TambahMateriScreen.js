@@ -31,6 +31,7 @@ import {
 } from '../../services/materi';
 import { fileNameFromPath } from '../../services/tugas';
 import { colors, fonts, fontSize, radius, spacing } from '../../theme';
+import { playFeedback } from '../../lib/feedback';
 
 const FILE_TYPES = {
   gambar: ['image/*'],
@@ -144,6 +145,7 @@ export default function TambahMateriScreen({ navigation, route }) {
           sortOrder: await getNextSortOrder(classId),
         });
       }
+      playFeedback('simpan');
       Alert.alert('Tersimpan', isEdit ? 'Perubahan materi sudah disimpan.' : 'Materi baru sudah bisa dilihat siswa.');
       navigation.goBack();
     } catch (e) {

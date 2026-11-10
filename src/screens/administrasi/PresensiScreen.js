@@ -34,6 +34,7 @@ import {
 import { getTeachingClasses } from '../../services/kelas';
 import { colors, fonts, fontSize, gradients, radius, shadow, spacing } from '../../theme';
 import { ATTENDANCE_TONES } from '../../theme/tones';
+import { playFeedback } from '../../lib/feedback';
 
 // Pilih kelas yang sama jika masih ada, jika tidak kelas pertama.
 const keepOrFirst = (data, current) => (data.some((kelas) => kelas.id === current) ? current : data[0]?.id ?? null);
@@ -204,6 +205,7 @@ export default function PresensiScreen({ navigation }) {
         activeSession.id,
         roster.map((row) => ({ studentId: row.student.id, status: row.status, note: row.note }))
       );
+      playFeedback('simpan');
       setRoster((rows) => rows.map((row) => ({ ...row, isSaved: true })));
       setDirty(false);
       setNotice(`Presensi pertemuan ke-${activeSession.meeting_number} tersimpan.`);
