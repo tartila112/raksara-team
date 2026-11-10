@@ -32,6 +32,7 @@ import HasilLatihanScreen from '../screens/tugas/HasilLatihanScreen';
 import LatihanSoalScreen from '../screens/tugas/LatihanSoalScreen';
 import PilihTugasPenilaianScreen from '../screens/tugas/PilihTugasPenilaianScreen';
 import TambahSoalScreen from '../screens/tugas/TambahSoalScreen';
+import { stackScreenOptions, tabNavigatorProps } from './options';
 import { ROUTES } from './routes';
 
 const Tab = createBottomTabNavigator();
@@ -39,7 +40,7 @@ const Stack = createNativeStackNavigator();
 
 function GuruTabs() {
   return (
-    <Tab.Navigator>
+    <Tab.Navigator {...tabNavigatorProps}>
       <Tab.Screen name={ROUTES.DASHBOARD_GURU} component={DashboardGuruScreen} options={{ title: 'Beranda' }} />
       <Tab.Screen name={ROUTES.KELOLA_KELAS} component={KelolaKelasScreen} options={{ title: 'Kelas' }} />
       <Tab.Screen name={ROUTES.KELOLA_MATERI} component={KelolaMateriScreen} options={{ title: 'Materi' }} />
@@ -52,7 +53,7 @@ function GuruTabs() {
 // afterLoginRoute: tujuan tombol di Login Berhasil (dashboard, atau onboarding kelas).
 export default function GuruStack({ initialRouteName = ROUTES.GURU_TABS, afterLoginRoute = ROUTES.GURU_TABS }) {
   return (
-    <Stack.Navigator initialRouteName={initialRouteName}>
+    <Stack.Navigator initialRouteName={initialRouteName} screenOptions={stackScreenOptions}>
       <Stack.Screen name={ROUTES.GURU_TABS} component={GuruTabs} options={{ headerShown: false }} />
       <Stack.Screen
         name={ROUTES.LOGIN_BERHASIL}

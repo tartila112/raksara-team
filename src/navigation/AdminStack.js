@@ -15,6 +15,7 @@ import KelolaTopikScreen from '../screens/pustaka/KelolaTopikScreen';
 import LatihanPustakaScreen from '../screens/pustaka/LatihanPustakaScreen';
 import MateriPustakaScreen from '../screens/pustaka/MateriPustakaScreen';
 import PustakaScreen from '../screens/pustaka/PustakaScreen';
+import { stackScreenOptions, tabNavigatorProps } from './options';
 import { ROUTES } from './routes';
 
 const Tab = createBottomTabNavigator();
@@ -22,9 +23,13 @@ const Stack = createNativeStackNavigator();
 
 function AdminTabs() {
   return (
-    <Tab.Navigator>
+    <Tab.Navigator {...tabNavigatorProps}>
       <Tab.Screen name={ROUTES.BERANDA_ADMIN} component={BerandaAdminScreen} options={{ title: 'Beranda' }} />
-      <Tab.Screen name={ROUTES.KELOLA_PUSTAKA} component={KelolaPustakaScreen} options={{ title: 'Kelola Pustaka' }} />
+      <Tab.Screen
+        name={ROUTES.KELOLA_PUSTAKA}
+        component={KelolaPustakaScreen}
+        options={{ title: 'Kelola Pustaka', tabBarLabel: 'Kelola' }}
+      />
       <Tab.Screen name={ROUTES.PUSTAKA} component={PustakaScreen} options={{ title: 'Pratinjau' }} />
     </Tab.Navigator>
   );
@@ -32,7 +37,7 @@ function AdminTabs() {
 
 export default function AdminStack({ initialRouteName = ROUTES.ADMIN_TABS }) {
   return (
-    <Stack.Navigator initialRouteName={initialRouteName}>
+    <Stack.Navigator initialRouteName={initialRouteName} screenOptions={stackScreenOptions}>
       <Stack.Screen name={ROUTES.ADMIN_TABS} component={AdminTabs} options={{ headerShown: false }} />
       <Stack.Screen
         name={ROUTES.LOGIN_BERHASIL}

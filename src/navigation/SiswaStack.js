@@ -1,4 +1,4 @@
-// Navigasi siswa: 4 tab utama + layar detail di atasnya. Pemilik: PJ-1.
+// Navigasi siswa: 5 tab utama + layar detail di atasnya. Pemilik: PJ-1.
 // PJ modul lain cukup mengubah isi layar; layar baru didaftarkan di sini lewat PR kecil.
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -25,6 +25,7 @@ import DetailTugasScreen from '../screens/tugas/DetailTugasScreen';
 import HasilLatihanScreen from '../screens/tugas/HasilLatihanScreen';
 import LatihanSoalScreen from '../screens/tugas/LatihanSoalScreen';
 import TugasTerkumpulScreen from '../screens/tugas/TugasTerkumpulScreen';
+import { stackScreenOptions, tabNavigatorProps } from './options';
 import { ROUTES } from './routes';
 
 const Tab = createBottomTabNavigator();
@@ -32,7 +33,7 @@ const Stack = createNativeStackNavigator();
 
 function SiswaTabs() {
   return (
-    <Tab.Navigator>
+    <Tab.Navigator {...tabNavigatorProps}>
       <Tab.Screen name={ROUTES.DASHBOARD_SISWA} component={DashboardSiswaScreen} options={{ title: 'Beranda' }} />
       <Tab.Screen name={ROUTES.DAFTAR_MATERI} component={DaftarMateriScreen} options={{ title: 'Materi' }} />
       <Tab.Screen name={ROUTES.PUSTAKA} component={PustakaScreen} options={{ title: 'Pustaka' }} />
@@ -45,7 +46,7 @@ function SiswaTabs() {
 // afterLoginRoute: tujuan tombol di Login Berhasil (dashboard, atau onboarding kelas).
 export default function SiswaStack({ initialRouteName = ROUTES.SISWA_TABS, afterLoginRoute = ROUTES.SISWA_TABS }) {
   return (
-    <Stack.Navigator initialRouteName={initialRouteName}>
+    <Stack.Navigator initialRouteName={initialRouteName} screenOptions={stackScreenOptions}>
       <Stack.Screen name={ROUTES.SISWA_TABS} component={SiswaTabs} options={{ headerShown: false }} />
       <Stack.Screen
         name={ROUTES.LOGIN_BERHASIL}
