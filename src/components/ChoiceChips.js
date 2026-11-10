@@ -1,13 +1,14 @@
-// Pilihan berbentuk chip (mis. jenis materi, tipe tugas, kunci jawaban). Pemilik: PJ-4.
+// Pilihan berbentuk chip (mis. jenis materi, tipe tugas, kunci jawaban). Pemilik: PJ-1.
 // options: [{ value, label }]. value: nilai terpilih. onChange(value).
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, fontSize, radius, spacing } from '../theme';
+import { LinearGradient } from 'expo-linear-gradient';
+import { colors, fonts, fontSize, gradients, radius, spacing } from '../theme';
 
 export default function ChoiceChips({ label, hint, error, options, value, onChange, style }) {
   return (
     <View style={[styles.wrapper, style]}>
       {label ? <Text style={styles.label}>{label}</Text> : null}
-      <View style={styles.row}>
+      <View style={styles.row} accessibilityRole="radiogroup">
         {options.map((option) => {
           const active = option.value === value;
           return (
@@ -16,9 +17,17 @@ export default function ChoiceChips({ label, hint, error, options, value, onChan
               onPress={() => onChange(option.value)}
               accessibilityRole="radio"
               accessibilityState={{ selected: active }}
-              style={[styles.chip, active && styles.chipActive]}
+              style={({ pressed }) => [styles.chipShell, pressed && styles.pressed]}
             >
-              <Text style={[styles.chipText, active && styles.chipTextActive]}>{option.label}</Text>
+              {active ? (
+                <LinearGradient colors={gradients.violet} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.chip}>
+                  <Text style={[styles.chipText, styles.chipTextActive]}>{option.label}</Text>
+                </LinearGradient>
+              ) : (
+                <View style={[styles.chip, styles.chipIdle]}>
+                  <Text style={styles.chipText}>{option.label}</Text>
+                </View>
+              )}
             </Pressable>
           );
         })}
@@ -30,19 +39,20 @@ export default function ChoiceChips({ label, hint, error, options, value, onChan
 
 const styles = StyleSheet.create({
   wrapper: { marginBottom: spacing.md },
-  label: { fontSize: fontSize.body, color: colors.text, marginBottom: spacing.sm, fontWeight: '600' },
+  label: { fontFamily: fonts.bold, fontSize: fontSize.body, color: colors.text, marginBottom: spacing.sm },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  chipShell: { borderRadius: radius.pill },
+  pressed: { transform: [{ scale: 0.96 }] },
   chip: {
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+    paddingVertical: spacing.sm + 1,
     borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.lavenderBorder,
-    backgroundColor: colors.background,
+    borderWidth: 1.5,
+    borderColor: 'transparent',
   },
-  chipActive: { backgroundColor: colors.dark, borderColor: colors.dark },
-  chipText: { fontSize: fontSize.caption + 1, color: colors.text },
-  chipTextActive: { color: colors.background, fontWeight: '600' },
-  hint: { color: colors.textMuted, fontSize: fontSize.caption - 1, marginTop: spacing.xs },
-  error: { color: colors.danger, fontSize: fontSize.caption, marginTop: spacing.xs },
+  chipIdle: { borderColor: colors.lavenderBorder, backgroundColor: colors.white },
+  chipText: { fontFamily: fonts.bold, fontSize: fontSize.caption + 1, color: colors.text },
+  chipTextActive: { color: colors.white },
+  hint: { fontFamily: fonts.regular, color: colors.textMuted, fontSize: fontSize.caption, marginTop: spacing.xs + 2 },
+  error: { fontFamily: fonts.semibold, color: colors.danger, fontSize: fontSize.caption, marginTop: spacing.xs + 2 },
 });
