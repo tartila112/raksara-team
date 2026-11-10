@@ -4,6 +4,7 @@ import { DefaultTheme } from '@react-navigation/native';
 import ProfileButton from '../components/ProfileButton';
 import TabBar from '../components/TabBar';
 import { colors, fonts, fontSize, spacing } from '../theme';
+import { ROUTES } from './routes';
 
 // Tema NavigationContainer: latar lavender lembut dan font Nunito untuk teks bawaan navigasi.
 const navFont = (fontFamily) => ({ fontFamily, fontWeight: 'normal' });
@@ -37,10 +38,14 @@ export const stackScreenOptions = {
   contentStyle: { backgroundColor: colors.canvas },
 };
 
+// Tab Beranda punya sapaan & tombol profil sendiri (HomeHero), jadi header bawaannya disembunyikan.
+const HOME_ROUTES = [ROUTES.DASHBOARD_SISWA, ROUTES.DASHBOARD_GURU, ROUTES.BERANDA_ADMIN];
+
 // Tab utama: judul besar di kiri, tombol profil di kanan, tab bar melayang di bawah.
 export const tabNavigatorProps = {
   tabBar: (props) => <TabBar {...props} />,
-  screenOptions: {
+  screenOptions: ({ route }) => ({
+    headerShown: !HOME_ROUTES.includes(route.name),
     headerStyle: { backgroundColor: colors.canvas },
     headerShadowVisible: false,
     headerTitleAlign: 'left',
@@ -48,5 +53,5 @@ export const tabNavigatorProps = {
     headerRight: () => <ProfileButton />,
     headerRightContainerStyle: { paddingRight: spacing.md },
     sceneStyle: { backgroundColor: colors.canvas },
-  },
+  }),
 };
