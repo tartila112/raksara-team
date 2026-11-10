@@ -1,6 +1,3 @@
-// Profil — lihat & ubah data diri (nama, nomor HP, kelas sekolah) dan keluar dari akun.
-// Pemilik: PJ-1 (Annisa). Dipakai siswa dan guru.
-// NIS/NIP, peran, dan email tidak bisa diubah dari aplikasi.
 import { useEffect, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AppTextInput, Button, InfoBox } from '../../components';

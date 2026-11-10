@@ -1,6 +1,3 @@
-// Anggota Kelas — Guru melihat daftar siswa di satu kelas, mencari, dan mengeluarkan siswa.
-// Pemilik: PJ-1 (Annisa).
-// Dibuka dari Kelola Kelas: navigation.navigate(ROUTES.ANGGOTA_KELAS, { classId, className, classCode })
 import { useCallback, useState } from 'react';
 import { Alert, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
