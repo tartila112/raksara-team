@@ -1,10 +1,14 @@
 // Input teks dengan label, ikon, keterangan, dan pesan error. Pemilik: PJ-1.
 // icon: nama ikon Ionicons (mis. 'mail-outline'). secure: input password dengan tombol mata.
 // fieldStyle: gaya kotak input (mis. warna garis), terpisah dari style pembungkus.
+//
+// PENTING: saat fokus, yang boleh berubah hanya WARNA (borderColor, backgroundColor).
+// Menambah/menghapus bayangan (shadow/elevation) saat fokus membuat React Native membangun ulang
+// kotak input, sehingga TextInput kehilangan fokus dan keyboard batal muncul.
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { colors, fonts, fontSize, radius, shadow, spacing } from '../theme';
+import { colors, fonts, fontSize, radius, spacing } from '../theme';
 
 export default function AppTextInput({ label, hint, error, icon, secure = false, style, fieldStyle, ...inputProps }) {
   const [hidden, setHidden] = useState(true);
@@ -79,7 +83,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
   },
   fieldMultiline: { alignItems: 'flex-start', paddingTop: spacing.sm },
-  fieldFocused: { borderColor: colors.primary, ...shadow.soft },
+  // Hanya warna — jangan tambahkan shadow/elevation di sini (lihat catatan di atas).
+  fieldFocused: { borderColor: colors.primary, backgroundColor: '#FCFBFF' },
   fieldError: { borderColor: colors.danger, backgroundColor: '#FFF7F9' },
   iconBox: {
     width: 30,
