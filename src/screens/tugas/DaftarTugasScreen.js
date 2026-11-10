@@ -1,64 +1,79 @@
 // Tugas (tab siswa) — daftar tugas & latihan dari semua kelas beserta status pengumpulannya.
-// Pemilik: PJ-2.
+// Pemilik: PJ-2 (tampilan baru: PJ-1).
 import { useCallback, useState } from 'react';
-import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
-import { Button, EmptyState, InfoBox, LoadingView, Screen } from '../../components';
+import { Button, Card, EmptyState, InfoBox, LoadingView, Screen, StatTile } from '../../components';
 import { ROUTES } from '../../navigation/routes';
 import { getJoinedClasses } from '../../services/kelas';
 import { getMyAssignments, isPastDeadline } from '../../services/tugas';
-import { colors, fontSize, radius, spacing } from '../../theme';
+import { colors, fonts, fontSize, gradients, radius, spacing } from '../../theme';
+import { toneFor } from '../../theme/tones';
 import { STATUS_META, formatScore, formatShortDateTime, toneColors } from './TugasParts';
 
 const STATUS_ORDER = { belum: 0, menunggu: 1, dinilai: 2 };
+const FILTERS = [
+  { value: 'semua', label: 'Semua' },
+  { value: 'belum', label: 'Belum' },
+  { value: 'menunggu', label: 'Menunggu' },
+  { value: 'dinilai', label: 'Dinilai' },
+];
 
 function describe(item) {
   if (item.status === 'dinilai') {
     return {
       meta: item.type === 'latihan' ? 'Pembahasan soal tersedia' : 'Nilai dan feedback tersedia',
-      badge: `Sudah dinilai · ${formatScore(item.submission.score)}`,
+      badge: `Nilai ${formatScore(item.submission.score)}`,
+      late: false,
     };
   }
-  if (item.status === 'menunggu') return { meta: 'Jawaban sudah dikumpulkan', badge: 'Sedang dinilai' };
-  if (!item.deadline) return { meta: item.type === 'latihan' ? 'Latihan · tanpa tenggat' : 'Tanpa tenggat', badge: 'Belum dikumpulkan' };
+  if (item.status === 'menunggu') return { meta: 'Jawaban sudah dikumpulkan', badge: 'Sedang dinilai', late: false };
+  if (!item.deadline) return { meta: 'Tanpa tenggat', badge: item.type === 'latihan' ? 'Belum dikerjakan' : 'Belum dikumpulkan', late: false };
+  const late = isPastDeadline(item);
   return {
-    meta: `${isPastDeadline(item) ? 'Lewat tenggat' : 'Tenggat'} ${formatShortDateTime(item.deadline).replace(',', ' ·')}`,
+    meta: `${late ? 'Lewat tenggat' : 'Tenggat'} ${formatShortDateTime(item.deadline)}`,
     badge: item.type === 'latihan' ? 'Belum dikerjakan' : 'Belum dikumpulkan',
+    late,
   };
 }
 
 function AssignmentCard({ item, onPress }) {
   const meta = STATUS_META[item.status];
-  const tone = toneColors(meta.tone);
+  const status = toneColors(meta.tone);
+  const subject = toneFor(item.class?.subject);
   const text = describe(item);
 
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      style={({ pressed }) => [styles.card, { backgroundColor: tone.backgroundColor }, pressed && styles.pressed]}
-    >
-      <View style={styles.cardIcon}>
-        <Ionicons name={meta.icon} size={16} color={tone.color} />
+    <Card onPress={onPress} style={styles.card}>
+      <View style={[styles.cardIcon, { backgroundColor: subject.bg }]}>
+        <Ionicons name={item.type === 'latihan' ? 'list' : 'document-text'} size={20} color={subject.ink} />
       </View>
       <View style={styles.cardBody}>
-        <Text style={styles.cardTitle} numberOfLines={2}>
-          {item.title}
-        </Text>
-        <Text style={styles.cardMeta} numberOfLines={1}>
-          {text.meta}
-        </Text>
         <Text style={styles.cardClass} numberOfLines={1}>
           {[item.type === 'latihan' ? 'Latihan' : 'Tugas', item.class?.subject].filter(Boolean).join(' · ')}
         </Text>
-      </View>
-      <View style={styles.cardBadge}>
-        <Text style={[styles.cardBadgeText, { color: tone.color }]} numberOfLines={2}>
-          {text.badge}
+        <Text style={styles.cardTitle} numberOfLines={2}>
+          {item.title}
         </Text>
+        <View style={styles.metaRow}>
+          <Ionicons
+            name={item.status === 'belum' ? 'time-outline' : 'checkmark-circle-outline'}
+            size={13}
+            color={text.late ? colors.danger : colors.textMuted}
+          />
+          <Text style={[styles.cardMeta, text.late && styles.cardMetaLate]} numberOfLines={1}>
+            {text.meta}
+          </Text>
+        </View>
+        <View style={[styles.badge, { backgroundColor: status.backgroundColor }]}>
+          <Ionicons name={meta.icon} size={12} color={status.color} />
+          <Text style={[styles.badgeText, { color: status.color }]}>{text.badge}</Text>
+        </View>
       </View>
-    </Pressable>
+      <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+    </Card>
   );
 }
 
@@ -66,9 +81,9 @@ export default function DaftarTugasScreen({ navigation }) {
   const [data, setData] = useState(null); // { classCount, items }
   const [error, setError] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [filter, setFilter] = useState('semua');
 
   const load = useCallback(async () => {
-    setError(null);
     try {
       const [classes, items] = await Promise.all([getJoinedClasses(), getMyAssignments()]);
       items.sort(
@@ -77,6 +92,7 @@ export default function DaftarTugasScreen({ navigation }) {
           new Date(a.deadline ?? '2999-01-01') - new Date(b.deadline ?? '2999-01-01')
       );
       setData({ classCount: classes.length, items });
+      setError(null);
     } catch (e) {
       setError(e.message);
     }
@@ -107,42 +123,63 @@ export default function DaftarTugasScreen({ navigation }) {
   if (!data && !error) return <LoadingView />;
 
   const items = data?.items ?? [];
-  const pending = items.filter((item) => item.status === 'belum').length;
-  const waiting = items.filter((item) => item.status === 'menunggu').length;
+  const count = (status) => items.filter((item) => item.status === status).length;
+  const visible = filter === 'semua' ? items : items.filter((item) => item.status === filter);
 
   return (
     <Screen edges={[]} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}>
-      <View style={styles.intro}>
-        <Text style={styles.introText}>Kelola tenggat dan pantau status pengumpulanmu.</Text>
-        <View style={styles.introIcon}>
-          <Ionicons name="clipboard-outline" size={26} color={colors.primaryDark} />
-        </View>
-      </View>
-
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? <InfoBox tone="rose" message={error} style={styles.gap} /> : null}
 
       {data && data.classCount === 0 ? (
         <View>
           <EmptyState title="Kamu belum bergabung ke kelas" message="Gabung kelas dengan kode dari guru untuk melihat tugas." />
-          <Button title="Gabung Kelas" onPress={() => navigation.navigate(ROUTES.GABUNG_KELAS)} />
+          <Button title="Gabung Kelas" icon="arrow-forward" onPress={() => navigation.navigate(ROUTES.GABUNG_KELAS)} />
         </View>
       ) : data ? (
         <>
           <View style={styles.stats}>
-            <View style={styles.stat}>
-              <Text style={styles.statValue}>{pending}</Text>
-              <Text style={styles.statLabel}>Belum terkumpul</Text>
-            </View>
-            <View style={styles.stat}>
-              <Text style={styles.statValue}>{waiting}</Text>
-              <Text style={[styles.statLabel, styles.statLabelPurple]}>Menunggu penilaian</Text>
-            </View>
+            <StatTile icon="alert-circle" value={count('belum')} label="Belum terkumpul" tone="cream" />
+            <StatTile icon="time" value={count('menunggu')} label="Menunggu nilai" tone="lavender" />
+            <StatTile icon="checkmark-done" value={count('dinilai')} label="Sudah dinilai" tone="mint" />
           </View>
 
-          {items.length ? (
-            items.map((item) => <AssignmentCard key={item.id} item={item} onPress={() => openItem(item)} />)
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.filterScroll}
+            contentContainerStyle={styles.filters}
+          >
+            {FILTERS.map((option) => {
+              const selected = filter === option.value;
+              return (
+                <Pressable
+                  key={option.value}
+                  onPress={() => setFilter(option.value)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                >
+                  {selected ? (
+                    <LinearGradient colors={gradients.violet} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.chip}>
+                      <Text style={[styles.chipText, styles.chipTextActive]}>{option.label}</Text>
+                    </LinearGradient>
+                  ) : (
+                    <View style={[styles.chip, styles.chipIdle]}>
+                      <Text style={styles.chipText}>{option.label}</Text>
+                    </View>
+                  )}
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+
+          {visible.length ? (
+            visible.map((item) => <AssignmentCard key={item.id} item={item} onPress={() => openItem(item)} />)
           ) : (
-            <EmptyState title="Belum ada tugas" message="Tugas dan latihan dari guru akan muncul di sini." />
+            <EmptyState
+              title={items.length ? 'Tidak ada tugas di sini' : 'Belum ada tugas'}
+              message={items.length ? 'Coba pilih filter lain.' : 'Tugas dan latihan dari guru akan muncul di sini.'}
+              mood={items.length ? 'happy' : 'think'}
+            />
           )}
 
           <InfoBox
@@ -157,63 +194,34 @@ export default function DaftarTugasScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  intro: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.lg },
-  introText: { flex: 1, fontSize: fontSize.body, color: colors.primaryDark, lineHeight: 20, paddingRight: spacing.md },
-  introIcon: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: colors.lavender,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  error: { color: colors.danger, fontSize: fontSize.caption, marginBottom: spacing.md },
-
+  gap: { marginBottom: spacing.md },
   stats: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md },
-  stat: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    backgroundColor: colors.primarySoft,
-    borderRadius: radius.lg,
-    padding: spacing.md,
-    paddingVertical: spacing.lg,
-  },
-  statValue: { fontSize: fontSize.heading + 4, fontWeight: '700', color: colors.text },
-  statLabel: { flex: 1, fontSize: fontSize.caption, fontWeight: '600', color: colors.text },
-  statLabelPurple: { color: colors.primaryDark },
 
-  card: {
+  filterScroll: { flexGrow: 0, marginHorizontal: -spacing.lg, marginBottom: spacing.md },
+  filters: { gap: spacing.sm, paddingHorizontal: spacing.lg },
+  chip: { paddingVertical: spacing.xs + 3, paddingHorizontal: spacing.md, borderRadius: radius.pill },
+  chipIdle: { backgroundColor: colors.white, borderWidth: 1.5, borderColor: colors.lavenderBorder },
+  chipText: { fontFamily: fonts.bold, fontSize: fontSize.caption + 1, color: colors.text },
+  chipTextActive: { color: colors.white },
+
+  card: { flexDirection: 'row', alignItems: 'center' },
+  cardIcon: { width: 44, height: 44, borderRadius: 15, alignItems: 'center', justifyContent: 'center', marginRight: spacing.md },
+  cardBody: { flex: 1, marginRight: spacing.sm },
+  cardClass: { fontFamily: fonts.bold, fontSize: fontSize.caption - 1, color: colors.primary },
+  cardTitle: { fontFamily: fonts.extrabold, fontSize: fontSize.body + 1, color: colors.text, marginTop: 1 },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 3 },
+  cardMeta: { flex: 1, fontFamily: fonts.semibold, fontSize: fontSize.caption, color: colors.textMuted },
+  cardMetaLate: { color: colors.danger },
+  badge: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: radius.lg,
-    padding: spacing.md,
-    paddingVertical: spacing.md + 4,
-    marginBottom: spacing.sm + 2,
-  },
-  pressed: { opacity: 0.75 },
-  cardIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: 'rgba(255,255,255,0.7)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: spacing.md,
-  },
-  cardBody: { flex: 1 },
-  cardTitle: { fontSize: fontSize.body + 1, fontWeight: '700', color: colors.text },
-  cardMeta: { fontSize: fontSize.caption, color: colors.primaryDark, marginTop: 2 },
-  cardClass: { fontSize: fontSize.caption - 1, color: colors.textMuted, marginTop: 2 },
-  cardBadge: {
-    maxWidth: 120,
-    marginLeft: spacing.sm,
+    alignSelf: 'flex-start',
+    gap: 4,
+    marginTop: spacing.sm,
     paddingHorizontal: spacing.sm + 2,
-    paddingVertical: spacing.xs + 1,
+    paddingVertical: 3,
     borderRadius: radius.pill,
-    backgroundColor: 'rgba(255,255,255,0.6)',
   },
-  cardBadgeText: { fontSize: fontSize.caption - 1, fontWeight: '700', textAlign: 'center' },
+  badgeText: { fontFamily: fonts.extrabold, fontSize: fontSize.caption - 1 },
   info: { marginTop: spacing.sm },
 });

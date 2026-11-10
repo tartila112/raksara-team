@@ -193,7 +193,7 @@ const styles = StyleSheet.create({
   intro: { marginBottom: spacing.md },
   gap: { marginBottom: spacing.md },
 
-  filterScroll: { marginHorizontal: -spacing.lg, marginBottom: spacing.md },
+  filterScroll: { flexGrow: 0, marginHorizontal: -spacing.lg, marginBottom: spacing.md },
   filters: { gap: spacing.sm, paddingHorizontal: spacing.lg },
   chip: { paddingVertical: spacing.xs + 3, paddingHorizontal: spacing.md, borderRadius: radius.pill },
   chipIdle: { backgroundColor: colors.white, borderWidth: 1.5, borderColor: colors.lavenderBorder },

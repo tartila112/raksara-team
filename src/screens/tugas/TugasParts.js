@@ -1,12 +1,13 @@
-// Potongan tampilan yang dipakai berulang di layar modul tugas (sesuai mockup Figma).
-// Pemilik: PJ-2.
+// Potongan tampilan yang dipakai berulang di layar modul tugas. Pemilik: PJ-2 (tampilan baru: PJ-1).
 import { StyleSheet, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Ionicons } from '@expo/vector-icons';
 import { formatNumber } from '../../services/tugas';
-import { colors, fontSize, radius, spacing } from '../../theme';
+import { colors, fonts, fontSize, gradients, radius, shadow, spacing } from '../../theme';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
-// ISO → '14 Okt, 23.59' (zona waktu HP), seperti di mockup.
+// ISO → '14 Okt, 23.59' (zona waktu HP).
 export function formatShortDateTime(isoString) {
   if (!isoString) return '-';
   const date = new Date(isoString);
@@ -28,11 +29,11 @@ export const STATUS_META = {
 };
 
 const TONE_COLORS = {
-  cream: { backgroundColor: colors.cream, borderColor: colors.creamBorder, color: '#7A5A12' },
-  lavender: { backgroundColor: colors.lavender, borderColor: colors.lavenderBorder, color: colors.primaryDark },
-  mint: { backgroundColor: colors.mint, borderColor: colors.mintBorder, color: colors.successDark },
-  sky: { backgroundColor: colors.sky, borderColor: colors.sky, color: colors.skyText },
-  rose: { backgroundColor: colors.rose, borderColor: colors.roseBorder, color: colors.danger },
+  cream: { backgroundColor: colors.cream, borderColor: colors.creamBorder, color: colors.creamText, accent: '#E0A000' },
+  lavender: { backgroundColor: colors.lavender, borderColor: colors.lavenderBorder, color: colors.primaryDark, accent: colors.primary },
+  mint: { backgroundColor: colors.mint, borderColor: colors.mintBorder, color: colors.successDark, accent: colors.success },
+  sky: { backgroundColor: colors.sky, borderColor: colors.skyBorder, color: colors.skyText, accent: '#4A7BD9' },
+  rose: { backgroundColor: colors.rose, borderColor: colors.roseBorder, color: '#C2306B', accent: colors.pink },
 };
 
 export function toneColors(tone) {
@@ -49,15 +50,20 @@ export function ScreenTitle({ children, subtitle }) {
   );
 }
 
-// Kartu ungu muda: "TUGAS 02 / SISTEM OPERASI", judul, dan kotak nomor di kanan.
+// Kartu gradasi: "TUGAS 02 · SISTEM OPERASI", judul, dan kotak nomor di kanan.
 export function AssignmentHeaderCard({ assignment, number }) {
-  const kind = assignment.type === 'latihan' ? 'LATIHAN' : 'TUGAS';
+  const isLatihan = assignment.type === 'latihan';
+  const kind = isLatihan ? 'Latihan' : 'Tugas';
   return (
-    <View style={styles.header}>
+    <LinearGradient colors={gradients.primary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.header}>
+      <View style={[styles.circle, styles.circleBig]} />
       <View style={styles.headerText}>
-        <Text style={styles.eyebrow} numberOfLines={1}>
-          {kind} {number ? formatNumber(number) : ''} / {(assignment.class?.subject ?? '').toUpperCase()}
-        </Text>
+        <View style={styles.kindPill}>
+          <Ionicons name={isLatihan ? 'list' : 'document-text'} size={12} color={colors.white} />
+          <Text style={styles.kindText} numberOfLines={1}>
+            {[kind, number ? formatNumber(number) : null, assignment.class?.subject].filter(Boolean).join(' · ')}
+          </Text>
+        </View>
         <Text style={styles.headerTitle}>{assignment.title}</Text>
       </View>
       {number ? (
@@ -65,18 +71,20 @@ export function AssignmentHeaderCard({ assignment, number }) {
           <Text style={styles.numberText}>{formatNumber(number)}</Text>
         </View>
       ) : null}
-    </View>
+    </LinearGradient>
   );
 }
 
-// Dua pil setengah lebar di bawah kartu judul (tenggat/waktu kumpul + status).
+// Pil setengah lebar di bawah kartu judul (tenggat/waktu kumpul + status).
+// items: [{ label, tone, icon? }]
 export function InfoPills({ items }) {
   return (
     <View style={styles.pills}>
       {items.map((item) => {
         const tone = toneColors(item.tone);
         return (
-          <View key={item.label} style={[styles.pill, { backgroundColor: tone.backgroundColor }]}>
+          <View key={item.label} style={[styles.pill, { backgroundColor: tone.backgroundColor, borderColor: tone.borderColor }]}>
+            {item.icon ? <Ionicons name={item.icon} size={14} color={tone.color} /> : null}
             <Text style={[styles.pillText, { color: tone.color }]} numberOfLines={2}>
               {item.label}
             </Text>
@@ -87,14 +95,14 @@ export function InfoPills({ items }) {
   );
 }
 
-// Kartu dengan garis aksen ungu di kiri (Instruksi dari guru, Feedback dari guru).
-export function AccentCard({ eyebrow, children, tone = 'cream', style }) {
+// Kartu putih dengan garis aksen berwarna di kiri (Instruksi dari guru, Feedback dari guru).
+export function AccentCard({ eyebrow, children, tone = 'lavender', style }) {
   const palette = toneColors(tone);
   return (
-    <View style={[styles.accent, { backgroundColor: palette.backgroundColor, borderColor: palette.borderColor }, style]}>
-      <View style={styles.accentBar} />
+    <View style={[styles.accent, style]}>
+      <View style={[styles.accentBar, { backgroundColor: palette.accent }]} />
       <View style={styles.accentBody}>
-        {eyebrow ? <Text style={styles.accentEyebrow}>{eyebrow}</Text> : null}
+        {eyebrow ? <Text style={[styles.accentEyebrow, { color: palette.color }]}>{eyebrow}</Text> : null}
         {typeof children === 'string' ? <Text style={styles.accentText}>{children}</Text> : children}
       </View>
     </View>
@@ -102,53 +110,77 @@ export function AccentCard({ eyebrow, children, tone = 'cream', style }) {
 }
 
 export const tugasStyles = StyleSheet.create({
-  eyebrow: { fontSize: fontSize.caption - 2, fontWeight: '700', color: colors.violet, letterSpacing: 0.3 },
-  error: { color: colors.danger, fontSize: fontSize.caption, marginBottom: spacing.md },
+  eyebrow: { fontFamily: fonts.extrabold, fontSize: fontSize.caption - 1, color: colors.primary, letterSpacing: 0.3 },
+  error: { fontFamily: fonts.semibold, color: colors.danger, fontSize: fontSize.caption, marginBottom: spacing.md },
   gap: { marginBottom: spacing.md },
 });
 
 const styles = StyleSheet.create({
   titleWrap: { marginBottom: spacing.lg },
-  title: { fontSize: fontSize.heading + 2, fontWeight: '700', color: colors.text },
-  subtitle: { fontSize: fontSize.body, color: colors.textMuted, marginTop: spacing.xs, lineHeight: 20 },
+  title: { fontFamily: fonts.black, fontSize: fontSize.heading + 2, color: colors.text },
+  subtitle: { fontFamily: fonts.regular, fontSize: fontSize.body, color: colors.textMuted, marginTop: spacing.xs, lineHeight: 21 },
 
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.primarySoft,
-    borderRadius: radius.lg,
-    padding: spacing.md + 2,
-    paddingVertical: spacing.lg,
+    borderRadius: radius.xl,
+    padding: spacing.lg,
     marginBottom: spacing.sm + 2,
+    overflow: 'hidden',
+    ...shadow.strong,
   },
+  circle: { position: 'absolute', borderRadius: radius.pill, backgroundColor: '#FFFFFF' },
+  circleBig: { width: 150, height: 150, right: -50, top: -60, opacity: 0.14 },
   headerText: { flex: 1, paddingRight: spacing.sm },
-  eyebrow: { fontSize: fontSize.caption - 2, fontWeight: '700', color: colors.violet, letterSpacing: 0.3 },
-  headerTitle: { fontSize: fontSize.title, fontWeight: '700', color: colors.text, marginTop: spacing.sm },
+  kindPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 4,
+    paddingHorizontal: spacing.sm + 2,
+    paddingVertical: 3,
+    borderRadius: radius.pill,
+    backgroundColor: 'rgba(255,255,255,0.22)',
+  },
+  kindText: { fontFamily: fonts.extrabold, fontSize: fontSize.caption - 1, color: colors.white },
+  headerTitle: { fontFamily: fonts.black, fontSize: fontSize.title + 1, color: colors.white, marginTop: spacing.sm },
   numberBox: {
-    minWidth: 46,
-    height: 46,
+    minWidth: 48,
+    height: 48,
     paddingHorizontal: spacing.sm,
-    borderRadius: radius.md,
-    backgroundColor: colors.background,
+    borderRadius: 16,
+    backgroundColor: colors.white,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  numberText: { fontSize: fontSize.caption - 1, fontWeight: '700', color: colors.violet },
+  numberText: { fontFamily: fonts.black, fontSize: fontSize.body, color: colors.primary },
 
   pills: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md },
   pill: {
     flex: 1,
-    minHeight: 36,
-    borderRadius: radius.pill,
-    paddingHorizontal: spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    minHeight: 40,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    paddingHorizontal: spacing.sm + 4,
     paddingVertical: spacing.sm,
-    justifyContent: 'center',
   },
-  pillText: { fontSize: fontSize.caption - 1, fontWeight: '600' },
+  pillText: { flex: 1, fontFamily: fonts.bold, fontSize: fontSize.caption },
 
-  accent: { flexDirection: 'row', borderWidth: 1, borderRadius: radius.lg, overflow: 'hidden', marginBottom: spacing.md },
-  accentBar: { width: 3, backgroundColor: colors.violet, marginVertical: spacing.md },
+  accent: {
+    flexDirection: 'row',
+    borderRadius: radius.lg,
+    overflow: 'hidden',
+    marginBottom: spacing.md,
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: '#F1ECFB',
+    ...shadow.soft,
+  },
+  accentBar: { width: 5 },
   accentBody: { flex: 1, padding: spacing.md, paddingVertical: spacing.md + 2 },
-  accentEyebrow: { fontSize: fontSize.caption - 2, fontWeight: '700', color: colors.violet, marginBottom: spacing.sm },
-  accentText: { fontSize: fontSize.body, color: colors.text, lineHeight: 21 },
+  accentEyebrow: { fontFamily: fonts.extrabold, fontSize: fontSize.caption - 1, letterSpacing: 0.3, marginBottom: spacing.sm },
+  accentText: { fontFamily: fonts.regular, fontSize: fontSize.body, color: colors.text, lineHeight: 22 },
 });
