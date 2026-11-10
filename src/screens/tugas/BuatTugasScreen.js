@@ -1,41 +1,106 @@
 // Buat / Ubah Tugas — guru membuat tugas berkas atau latihan pilihan ganda.
-// Pemilik: PJ-2.
+// Pemilik: PJ-2 (tampilan baru: PJ-1).
 // route.params: { classId } untuk tugas baru, atau { assignmentId } untuk mengubah.
 // Latihan baru langsung lanjut ke Tambah Soal.
+// Tenggat dipilih lewat pemilih tanggal & jam bawaan HP (tidak perlu mengetik format tanggal).
 import { useEffect, useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
-import { AppTextInput, Button, ChoiceChips, FilePickerField, LoadingView, Screen, SelectInput } from '../../components';
-import { classLabel } from '../../hooks/useTeachingClass';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Ionicons } from '@expo/vector-icons';
+import {
+  AppTextInput,
+  Button,
+  Card,
+  ChoiceChips,
+  ClassPicker,
+  DateTimeField,
+  FilePickerField,
+  InfoBox,
+  LoadingView,
+  Screen,
+  SelectInput,
+} from '../../components';
 import { ROUTES } from '../../navigation/routes';
-import { parseTimeInput } from '../../services/administrasi';
 import { getTeachingClasses } from '../../services/kelas';
 import { getMaterials } from '../../services/materi';
 import { createAssignment, fileNameFromPath, getAssignment, updateAssignment, uploadAttachment } from '../../services/tugas';
-import { colors, fontSize, spacing } from '../../theme';
+import { colors, fonts, fontSize, gradients, radius, spacing } from '../../theme';
 
 const NO_MATERIAL = 'Tidak dikaitkan ke materi';
-const pad = (number) => String(number).padStart(2, '0');
 
-// Date → '21/10/2026'
-const formatDateInput = (date) => `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
-// Date → '23.59'
-const formatTimeInput = (date) => `${pad(date.getHours())}.${pad(date.getMinutes())}`;
+const TYPE_OPTIONS = [
+  { value: 'tugas', icon: 'document-text', title: 'Tugas', text: 'Siswa unggah berkas' },
+  { value: 'latihan', icon: 'list', title: 'Latihan', text: 'Pilihan ganda, dinilai otomatis' },
+];
 
-// '21/10/2026' atau '21-10-2026' + '23.59' → Date (zona waktu HP), atau null jika tidak valid.
-function parseDeadline(dateText, timeText) {
-  const match = dateText.trim().match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
-  const time = parseTimeInput(timeText);
-  if (!match || !time) return null;
-  const [day, month, year] = [Number(match[1]), Number(match[2]), Number(match[3])];
-  const [hours, minutes] = time.split(':').map(Number);
-  const date = new Date(year, month - 1, day, hours, minutes);
-  return date.getDate() === day && date.getMonth() === month - 1 ? date : null;
-}
+const QUICK_DEADLINES = [
+  { value: 1, label: 'Besok' },
+  { value: 3, label: '3 hari' },
+  { value: 7, label: '1 minggu' },
+];
 
+// Hari ini + n hari, pukul 23.59.
 function daysFromNow(days) {
   const date = new Date();
   date.setDate(date.getDate() + days);
+  date.setHours(23, 59, 0, 0);
   return date;
+}
+
+// Ganti tanggal saja (jam tetap) / jam saja (tanggal tetap).
+function withDate(base, picked) {
+  const next = new Date(base);
+  next.setFullYear(picked.getFullYear(), picked.getMonth(), picked.getDate());
+  return next;
+}
+function withTime(base, picked) {
+  const next = new Date(base);
+  next.setHours(picked.getHours(), picked.getMinutes(), 0, 0);
+  return next;
+}
+
+function SectionTitle({ icon, children }) {
+  return (
+    <View style={styles.sectionRow}>
+      <View style={styles.sectionIcon}>
+        <Ionicons name={icon} size={14} color={colors.primary} />
+      </View>
+      <Text style={styles.sectionTitle}>{children}</Text>
+    </View>
+  );
+}
+
+function TypeCard({ option, selected, onPress }) {
+  const content = (
+    <>
+      <View style={[styles.typeIcon, selected && styles.typeIconSelected]}>
+        <Ionicons name={option.icon} size={20} color={selected ? colors.primary : colors.textMuted} />
+      </View>
+      <Text style={[styles.typeTitle, selected && styles.typeTitleSelected]}>{option.title}</Text>
+      <Text style={[styles.typeText, selected && styles.typeTextSelected]}>{option.text}</Text>
+      {selected ? (
+        <View style={styles.typeCheck}>
+          <Ionicons name="checkmark" size={12} color={colors.primary} />
+        </View>
+      ) : null}
+    </>
+  );
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="radio"
+      accessibilityState={{ selected }}
+      style={({ pressed }) => [styles.typeWrap, pressed && styles.pressed]}
+    >
+      {selected ? (
+        <LinearGradient colors={gradients.violet} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.type}>
+          {content}
+        </LinearGradient>
+      ) : (
+        <View style={[styles.type, styles.typeIdle]}>{content}</View>
+      )}
+    </Pressable>
+  );
 }
 
 export default function BuatTugasScreen({ navigation, route }) {
@@ -51,8 +116,7 @@ export default function BuatTugasScreen({ navigation, route }) {
   const [description, setDescription] = useState('');
   const [materialId, setMaterialId] = useState(null);
   const [hasDeadline, setHasDeadline] = useState(true);
-  const [dateText, setDateText] = useState(formatDateInput(daysFromNow(7)));
-  const [timeText, setTimeText] = useState('23.59');
+  const [deadline, setDeadline] = useState(() => daysFromNow(7));
   const [maxScore, setMaxScore] = useState('100');
   const [file, setFile] = useState(null);
   const [errors, setErrors] = useState({});
@@ -75,11 +139,7 @@ export default function BuatTugasScreen({ navigation, route }) {
           setDescription(assignment.description ?? '');
           setMaterialId(assignment.material_id);
           setHasDeadline(Boolean(assignment.deadline));
-          if (assignment.deadline) {
-            const deadline = new Date(assignment.deadline);
-            setDateText(formatDateInput(deadline));
-            setTimeText(formatTimeInput(deadline));
-          }
+          if (assignment.deadline) setDeadline(new Date(assignment.deadline));
           setMaxScore(String(Number(assignment.max_score)));
         } else if (!initialClassId) {
           setClassId(teaching[0]?.id ?? null);
@@ -105,7 +165,7 @@ export default function BuatTugasScreen({ navigation, route }) {
     if (!title.trim()) next.title = 'Isi judul tugas.';
     const score = Number(maxScore.replace(',', '.'));
     if (!score || score <= 0 || score > 999) next.maxScore = 'Nilai maksimal antara 1 dan 999.';
-    if (hasDeadline && !parseDeadline(dateText, timeText)) next.deadline = 'Format tenggat: tanggal 21/10/2026 dan jam 23.59.';
+    if (hasDeadline && !isEdit && deadline <= new Date()) next.deadline = 'Tenggat harus setelah waktu sekarang.';
     return next;
   }
 
@@ -116,13 +176,13 @@ export default function BuatTugasScreen({ navigation, route }) {
 
     setSaving(true);
     try {
-      const deadline = hasDeadline ? parseDeadline(dateText, timeText).toISOString() : null;
+      const deadlineIso = hasDeadline ? deadline.toISOString() : null;
       const attachmentUrl = file ? await uploadAttachment(classId, file) : original?.attachment_url ?? null;
       const fields = {
         title: title.trim(),
         description: description.trim(),
         materialId,
-        deadline,
+        deadline: deadlineIso,
         maxScore: Number(maxScore.replace(',', '.')),
         attachmentUrl,
       };
@@ -132,7 +192,7 @@ export default function BuatTugasScreen({ navigation, route }) {
           title: fields.title,
           description: fields.description || null,
           material_id: materialId || null,
-          deadline,
+          deadline: deadlineIso,
           max_score: fields.maxScore,
           attachment_url: attachmentUrl,
         });
@@ -161,144 +221,209 @@ export default function BuatTugasScreen({ navigation, route }) {
   const material = materials.find((item) => item.id === materialId);
 
   return (
-    <Screen edges={['bottom']}>
-      {isEdit ? (
-        <Text style={styles.classInfo}>{kelas ? classLabel(kelas) : ''}</Text>
-      ) : (
-        <SelectInput
-          label="Kelas"
-          placeholder="Pilih kelas"
-          value={kelas ? classLabel(kelas) : ''}
-          options={classes.map(classLabel)}
-          onChange={(label) => {
-            setClassId(classes.find((item) => classLabel(item) === label)?.id ?? null);
+    <Screen
+      edges={['bottom']}
+      footer={
+        <Button
+          title={isEdit ? 'Simpan Perubahan' : type === 'latihan' ? 'Simpan & Tambah Soal' : 'Buat Tugas'}
+          icon={type === 'latihan' && !isEdit ? 'arrow-forward' : 'checkmark'}
+          onPress={handleSave}
+          loading={saving}
+        />
+      }
+    >
+      {kelas ? (
+        <ClassPicker
+          classes={isEdit ? [kelas] : classes}
+          classId={classId}
+          onChange={(id) => {
+            setClassId(id);
             setMaterialId(null);
           }}
-          error={errors.classId}
         />
+      ) : (
+        <InfoBox tone="rose" message={errors.classId ?? 'Kamu belum punya kelas.'} style={styles.gap} />
       )}
 
       {!isEdit ? (
-        <ChoiceChips
-          label="Jenis"
-          options={[
-            { value: 'tugas', label: 'Tugas (unggah berkas)' },
-            { value: 'latihan', label: 'Latihan (pilihan ganda)' },
-          ]}
-          value={type}
-          onChange={(value) => {
-            setType(value);
-            setHasDeadline(value === 'tugas');
-          }}
+        <View style={styles.types}>
+          {TYPE_OPTIONS.map((option) => (
+            <TypeCard
+              key={option.value}
+              option={option}
+              selected={type === option.value}
+              onPress={() => {
+                setType(option.value);
+                setHasDeadline(option.value === 'tugas');
+              }}
+            />
+          ))}
+        </View>
+      ) : null}
+
+      <Card>
+        <SectionTitle icon="create">Isi {type === 'latihan' ? 'latihan' : 'tugas'}</SectionTitle>
+        <AppTextInput
+          label="Judul"
+          icon="text-outline"
+          placeholder="Contoh: Perhitungan FCFS"
+          value={title}
+          onChangeText={setTitle}
+          error={errors.title}
         />
-      ) : null}
+        <AppTextInput
+          label="Instruksi untuk siswa"
+          placeholder="Jelaskan apa yang harus dikerjakan dan format jawabannya"
+          value={description}
+          onChangeText={setDescription}
+          multiline
+          textAlignVertical="top"
+        />
+        <SelectInput
+          label="Materi terkait"
+          placeholder={NO_MATERIAL}
+          value={material?.title ?? NO_MATERIAL}
+          options={[NO_MATERIAL, ...materials.map((item) => item.title)]}
+          onChange={(label) => setMaterialId(materials.find((item) => item.title === label)?.id ?? null)}
+          hint={
+            type === 'latihan'
+              ? 'Latihan yang dikaitkan muncul sebagai tombol "Lanjut ke Latihan Soal" di materi tersebut.'
+              : 'Opsional. Membantu siswa melihat materi yang perlu dipelajari.'
+          }
+        />
+        <AppTextInput
+          label="Nilai maksimal"
+          icon="star-outline"
+          value={maxScore}
+          onChangeText={setMaxScore}
+          keyboardType="decimal-pad"
+          error={errors.maxScore}
+          hint={type === 'latihan' ? 'Skor latihan dihitung otomatis dan diskalakan ke nilai ini.' : undefined}
+          style={styles.last}
+        />
+      </Card>
 
-      <AppTextInput label="Judul" placeholder="Contoh: Perhitungan FCFS" value={title} onChangeText={setTitle} error={errors.title} />
-      <AppTextInput
-        label="Instruksi untuk siswa"
-        placeholder="Jelaskan apa yang harus dikerjakan dan format jawabannya"
-        value={description}
-        onChangeText={setDescription}
-        multiline
-        textAlignVertical="top"
-      />
-
-      <SelectInput
-        label="Materi terkait"
-        placeholder={NO_MATERIAL}
-        value={material?.title ?? NO_MATERIAL}
-        options={[NO_MATERIAL, ...materials.map((item) => item.title)]}
-        onChange={(label) => setMaterialId(materials.find((item) => item.title === label)?.id ?? null)}
-        hint={
-          type === 'latihan'
-            ? 'Latihan yang dikaitkan muncul sebagai tombol "Lanjut ke Latihan Soal" di materi tersebut.'
-            : 'Opsional. Membantu siswa melihat materi yang perlu dipelajari.'
-        }
-      />
-
-      <ChoiceChips
-        label="Tenggat"
-        options={[
-          { value: true, label: 'Atur tenggat' },
-          { value: false, label: 'Tanpa tenggat' },
-        ]}
-        value={hasDeadline}
-        onChange={setHasDeadline}
-      />
-      {hasDeadline ? (
-        <>
-          <ChoiceChips
-            options={[
-              { value: 1, label: 'Besok' },
-              { value: 3, label: '3 hari' },
-              { value: 7, label: '1 minggu' },
-            ]}
-            value={null}
-            onChange={(days) => {
-              setDateText(formatDateInput(daysFromNow(days)));
-              setTimeText('23.59');
-            }}
-          />
-          <View style={styles.row}>
-            <AppTextInput
+      <Card>
+        <SectionTitle icon="calendar">Tenggat</SectionTitle>
+        <ChoiceChips
+          options={[
+            { value: true, label: 'Atur tenggat' },
+            { value: false, label: 'Tanpa tenggat' },
+          ]}
+          value={hasDeadline}
+          onChange={setHasDeadline}
+        />
+        {hasDeadline ? (
+          <>
+            <Text style={styles.quickLabel}>Cepat pilih</Text>
+            <ChoiceChips
+              options={QUICK_DEADLINES}
+              value={null}
+              onChange={(days) => {
+                setDeadline(daysFromNow(days));
+                setErrors((current) => ({ ...current, deadline: undefined }));
+              }}
+            />
+            <DateTimeField
               label="Tanggal"
-              placeholder="21/10/2026"
-              value={dateText}
-              onChangeText={setDateText}
-              keyboardType="numbers-and-punctuation"
-              style={styles.date}
+              mode="date"
+              value={deadline}
+              minimumDate={isEdit ? undefined : new Date()}
+              onChange={(picked) => {
+                setDeadline((current) => withDate(current, picked));
+                setErrors((current) => ({ ...current, deadline: undefined }));
+              }}
             />
-            <AppTextInput
+            <DateTimeField
               label="Jam"
-              placeholder="23.59"
-              value={timeText}
-              onChangeText={setTimeText}
-              keyboardType="numbers-and-punctuation"
-              style={styles.time}
+              mode="time"
+              value={deadline}
+              onChange={(picked) => {
+                setDeadline((current) => withTime(current, picked));
+                setErrors((current) => ({ ...current, deadline: undefined }));
+              }}
+              error={errors.deadline}
+              hint="Pengumpulan setelah jam ini ditandai terlambat."
+              style={styles.last}
             />
+          </>
+        ) : (
+          <Text style={styles.noDeadline}>Siswa bisa mengumpulkan kapan saja tanpa ditandai terlambat.</Text>
+        )}
+      </Card>
+
+      <Card>
+        <SectionTitle icon="attach">Lampiran (opsional)</SectionTitle>
+        <FilePickerField
+          title="Pilih lampiran"
+          hint="Mis. soal dalam PDF atau data yang dibutuhkan siswa"
+          file={file}
+          onChange={setFile}
+        />
+        {original?.attachment_url && !file ? (
+          <View style={styles.current}>
+            <Ionicons name="document-attach-outline" size={14} color={colors.textMuted} />
+            <Text style={styles.currentText}>
+              Lampiran saat ini: {fileNameFromPath(original.attachment_url)} (biarkan jika tidak diganti)
+            </Text>
           </View>
-          {errors.deadline ? <Text style={styles.error}>{errors.deadline}</Text> : null}
-        </>
-      ) : null}
+        ) : null}
+      </Card>
 
-      <AppTextInput
-        label="Nilai maksimal"
-        value={maxScore}
-        onChangeText={setMaxScore}
-        keyboardType="decimal-pad"
-        error={errors.maxScore}
-        hint={type === 'latihan' ? 'Skor latihan dihitung otomatis dan diskalakan ke nilai ini.' : undefined}
-      />
-
-      <Text style={styles.label}>Lampiran (opsional)</Text>
-      <FilePickerField
-        title="Pilih lampiran"
-        hint="Mis. soal dalam PDF atau data yang dibutuhkan siswa"
-        file={file}
-        onChange={setFile}
-        style={styles.picker}
-      />
-      {original?.attachment_url && !file ? (
-        <Text style={styles.current}>Lampiran saat ini: {fileNameFromPath(original.attachment_url)}</Text>
-      ) : null}
-
-      {errors.form ? <Text style={styles.error}>{errors.form}</Text> : null}
-      <Button
-        title={isEdit ? 'Simpan Perubahan' : type === 'latihan' ? 'Simpan & Tambah Soal →' : 'Buat Tugas'}
-        onPress={handleSave}
-        loading={saving}
-      />
+      {errors.form ? <InfoBox tone="rose" message={errors.form} style={styles.gap} /> : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  classInfo: { fontSize: fontSize.body, fontWeight: '700', color: colors.primaryDark, marginBottom: spacing.md },
-  row: { flexDirection: 'row', gap: spacing.sm },
-  date: { flex: 3 },
-  time: { flex: 2 },
-  label: { fontSize: fontSize.body, color: colors.text, marginBottom: spacing.sm, fontWeight: '600' },
-  picker: { marginBottom: spacing.sm },
-  current: { fontSize: fontSize.caption, color: colors.textMuted, marginBottom: spacing.md },
-  error: { color: colors.danger, fontSize: fontSize.caption, marginBottom: spacing.md },
+  gap: { marginBottom: spacing.md },
+  last: { marginBottom: 0 },
+  pressed: { transform: [{ scale: 0.98 }] },
+
+  types: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md },
+  typeWrap: { flex: 1 },
+  type: { flex: 1, borderRadius: radius.lg, padding: spacing.md, minHeight: 118 },
+  typeIdle: { backgroundColor: colors.white, borderWidth: 1.5, borderColor: colors.lavenderBorder },
+  typeIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 13,
+    backgroundColor: colors.lavender,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.sm,
+  },
+  typeIconSelected: { backgroundColor: colors.white },
+  typeTitle: { fontFamily: fonts.black, fontSize: fontSize.body + 1, color: colors.text },
+  typeTitleSelected: { color: colors.white },
+  typeText: { fontFamily: fonts.semibold, fontSize: fontSize.caption, color: colors.textMuted, marginTop: 2, lineHeight: 17 },
+  typeTextSelected: { color: 'rgba(255,255,255,0.9)' },
+  typeCheck: {
+    position: 'absolute',
+    top: spacing.sm + 2,
+    right: spacing.sm + 2,
+    width: 22,
+    height: 22,
+    borderRadius: radius.pill,
+    backgroundColor: colors.white,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  sectionRow: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.md },
+  sectionIcon: {
+    width: 26,
+    height: 26,
+    borderRadius: radius.pill,
+    backgroundColor: colors.lavender,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: spacing.sm,
+  },
+  sectionTitle: { fontFamily: fonts.extrabold, fontSize: fontSize.body + 1, color: colors.text },
+
+  quickLabel: { fontFamily: fonts.bold, fontSize: fontSize.caption, color: colors.textMuted, marginBottom: spacing.xs },
+  noDeadline: { fontFamily: fonts.regular, fontSize: fontSize.caption + 1, color: colors.textMuted, lineHeight: 19 },
+  current: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing.sm },
+  currentText: { flex: 1, fontFamily: fonts.regular, fontSize: fontSize.caption, color: colors.textMuted },
 });
