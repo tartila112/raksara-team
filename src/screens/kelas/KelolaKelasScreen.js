@@ -1,12 +1,14 @@
 // Kelola Kelas — tab "Kelas" guru: daftar kelas, kode kelas, jumlah siswa, dan akses ke anggota.
 // Pemilik: PJ-1 (Annisa).
 import { useCallback, useState } from 'react';
-import { Alert, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, RefreshControl, Share, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { Button, Card, EmptyState, LoadingView } from '../../components';
+import { Ionicons } from '@expo/vector-icons';
+import { Button, Card, EmptyState, InfoBox, LoadingView, Screen, ScreenHeader } from '../../components';
 import { ROUTES } from '../../navigation/routes';
 import { deleteClass, getTeachingClassesWithCounts } from '../../services/kelas';
-import { colors, fontSize, radius, spacing } from '../../theme';
+import { colors, fonts, fontSize, radius, spacing } from '../../theme';
+import { toneFor } from '../../theme/tones';
 
 // 'AB12CD' → 'AB1 2CD' agar mudah dibacakan ke siswa. Input tetap menerima tanpa spasi.
 function formatCode(code) {
@@ -19,9 +21,9 @@ export default function KelolaKelasScreen({ navigation }) {
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
-    setError(null);
     try {
       setClasses(await getTeachingClassesWithCounts());
+      setError(null);
     } catch (e) {
       setError(e.message);
     }
@@ -76,87 +78,152 @@ export default function KelolaKelasScreen({ navigation }) {
   const items = classes ?? [];
 
   return (
-    <ScrollView
-      contentContainerStyle={styles.content}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}
-    >
-      <Text style={styles.title}>Kelas Saya</Text>
-      <Text style={styles.subtitle}>Bagikan kode kelas ke siswa agar mereka bisa bergabung.</Text>
+    <Screen edges={[]} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}>
+      <ScreenHeader subtitle="Bagikan kode kelas ke siswa agar mereka bisa bergabung." style={styles.intro} />
 
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? <InfoBox tone="rose" message={error} style={styles.gap} /> : null}
 
-      <Button title="+ Buat Kelas" onPress={() => navigation.navigate(ROUTES.BUAT_KELAS)} style={styles.gapLarge} />
+      <Button title="Buat Kelas" icon="add" onPress={() => navigation.navigate(ROUTES.BUAT_KELAS)} style={styles.gapLarge} />
 
       {!error && items.length === 0 ? (
-        <EmptyState title="Belum ada kelas" message="Tekan “+ Buat Kelas” untuk membuat kelas pertamamu." />
+        <EmptyState title="Belum ada kelas" message="Tekan “Buat Kelas” untuk membuat kelas pertamamu." />
       ) : null}
 
-      {items.map((kelas) => (
-        <Card key={kelas.id}>
-          <Text style={styles.className}>{kelas.name}</Text>
-          <Text style={styles.meta}>
-            {[kelas.subject, kelas.academic_year].filter(Boolean).join(' · ')}
-          </Text>
-
-          <View style={styles.codeBox}>
-            <View>
-              <Text style={styles.codeLabel}>Kode kelas</Text>
-              <Text style={styles.code} selectable>
-                {formatCode(kelas.class_code)}
-              </Text>
+      {items.map((kelas) => {
+        const tone = toneFor(kelas.subject);
+        const openMembers = () =>
+          navigation.navigate(ROUTES.ANGGOTA_KELAS, {
+            classId: kelas.id,
+            className: kelas.name,
+            classCode: kelas.class_code,
+          });
+        return (
+          <Card key={kelas.id} style={styles.card}>
+            <View style={[styles.cardTop, { backgroundColor: tone.bg }]}>
+              <View style={styles.classIcon}>
+                <Ionicons name="school" size={20} color={tone.ink} />
+              </View>
+              <View style={styles.classText}>
+                <Text style={[styles.className, { color: tone.ink }]} numberOfLines={1}>
+                  {kelas.name}
+                </Text>
+                <Text style={styles.meta} numberOfLines={1}>
+                  {[kelas.subject, kelas.academic_year].filter(Boolean).join(' · ')}
+                </Text>
+              </View>
+              <Pressable
+                onPress={() => handleDelete(kelas)}
+                hitSlop={8}
+                style={styles.deleteButton}
+                accessibilityRole="button"
+                accessibilityLabel={`Hapus kelas ${kelas.name}`}
+              >
+                <Ionicons name="trash-outline" size={16} color={colors.danger} />
+              </Pressable>
             </View>
-            <Pressable onPress={() => shareCode(kelas)} hitSlop={8} accessibilityRole="button">
-              <Text style={styles.link}>Bagikan</Text>
-            </Pressable>
-          </View>
 
-          <View style={styles.footer}>
-            <Pressable
-              onPress={() =>
-                navigation.navigate(ROUTES.ANGGOTA_KELAS, {
-                  classId: kelas.id,
-                  className: kelas.name,
-                  classCode: kelas.class_code,
-                })
-              }
-              hitSlop={8}
-              accessibilityRole="button"
-              style={styles.membersButton}
-            >
-              <Text style={styles.link}>Anggota ({kelas.memberCount} siswa) ›</Text>
-            </Pressable>
-            <Pressable onPress={() => handleDelete(kelas)} hitSlop={8} accessibilityRole="button">
-              <Text style={styles.deleteText}>Hapus</Text>
-            </Pressable>
-          </View>
-        </Card>
-      ))}
-    </ScrollView>
+            <View style={styles.cardBody}>
+              <View style={styles.codeBox}>
+                <View style={styles.codeText}>
+                  <Text style={styles.codeLabel}>Kode kelas</Text>
+                  <Text style={styles.code} selectable>
+                    {formatCode(kelas.class_code)}
+                  </Text>
+                </View>
+                <Pressable
+                  onPress={() => shareCode(kelas)}
+                  style={({ pressed }) => [styles.shareButton, pressed && styles.pressed]}
+                  accessibilityRole="button"
+                  accessibilityLabel="Bagikan kode kelas"
+                >
+                  <Ionicons name="share-social" size={16} color={colors.white} />
+                  <Text style={styles.shareText}>Bagikan</Text>
+                </Pressable>
+              </View>
+
+              <Pressable
+                onPress={openMembers}
+                style={({ pressed }) => [styles.membersRow, pressed && styles.pressed]}
+                accessibilityRole="button"
+              >
+                <View style={styles.membersIcon}>
+                  <Ionicons name="people" size={16} color={colors.primary} />
+                </View>
+                <Text style={styles.membersText}>{kelas.memberCount} siswa bergabung</Text>
+                <Text style={styles.membersLink}>Lihat anggota</Text>
+                <Ionicons name="chevron-forward" size={16} color={colors.primary} />
+              </Pressable>
+            </View>
+          </Card>
+        );
+      })}
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { flexGrow: 1, padding: spacing.lg, backgroundColor: colors.background },
-  title: { fontSize: fontSize.heading, fontWeight: '700', color: colors.text },
-  subtitle: { fontSize: fontSize.body, color: colors.textMuted, marginTop: spacing.xs, marginBottom: spacing.lg },
-  error: { color: colors.danger, fontSize: fontSize.caption, marginBottom: spacing.md },
+  intro: { marginBottom: spacing.md },
+  gap: { marginBottom: spacing.md },
   gapLarge: { marginBottom: spacing.lg },
+  pressed: { opacity: 0.75 },
 
-  className: { fontSize: fontSize.subtitle, fontWeight: '700', color: colors.text },
-  meta: { fontSize: fontSize.caption, color: colors.textMuted, marginTop: 2 },
+  card: { padding: 0, overflow: 'hidden' },
+  cardTop: { flexDirection: 'row', alignItems: 'center', padding: spacing.md },
+  classIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    backgroundColor: colors.white,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  classText: { flex: 1, marginHorizontal: spacing.md },
+  className: { fontFamily: fonts.black, fontSize: fontSize.subtitle + 1 },
+  meta: { fontFamily: fonts.semibold, fontSize: fontSize.caption, color: colors.textMuted, marginTop: 2 },
+  deleteButton: {
+    width: 34,
+    height: 34,
+    borderRadius: radius.pill,
+    backgroundColor: colors.white,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  cardBody: { padding: spacing.md },
   codeBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: spacing.md,
-    padding: spacing.md,
-    borderRadius: radius.md,
-    backgroundColor: colors.lavender,
+    padding: spacing.md - 4,
+    paddingLeft: spacing.md,
+    borderRadius: radius.lg,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: colors.lavenderBorder,
+    backgroundColor: '#FBF9FF',
   },
-  codeLabel: { fontSize: fontSize.caption, color: colors.textMuted },
-  code: { fontSize: fontSize.title, fontWeight: '700', color: colors.primaryDark, letterSpacing: 2 },
-  footer: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.md },
-  membersButton: { flex: 1 },
-  link: { fontSize: fontSize.body, fontWeight: '700', color: colors.primaryDark },
-  deleteText: { fontSize: fontSize.body, fontWeight: '600', color: colors.danger },
+  codeText: { flex: 1 },
+  codeLabel: { fontFamily: fonts.bold, fontSize: fontSize.caption - 1, color: colors.textMuted },
+  code: { fontFamily: fonts.black, fontSize: fontSize.title + 1, color: colors.primaryDark, letterSpacing: 3 },
+  shareButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: spacing.md - 2,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.pill,
+    backgroundColor: colors.primary,
+  },
+  shareText: { fontFamily: fonts.extrabold, fontSize: fontSize.caption + 1, color: colors.white },
+
+  membersRow: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.md, gap: spacing.sm },
+  membersIcon: {
+    width: 30,
+    height: 30,
+    borderRadius: 10,
+    backgroundColor: colors.lavender,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  membersText: { flex: 1, fontFamily: fonts.bold, fontSize: fontSize.body, color: colors.text },
+  membersLink: { fontFamily: fonts.extrabold, fontSize: fontSize.caption + 1, color: colors.primary },
 });
