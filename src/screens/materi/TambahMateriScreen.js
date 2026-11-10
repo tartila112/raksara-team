@@ -1,9 +1,21 @@
 // Tambah / Ubah Materi — guru mengisi judul, penjelasan, jenis, dan berkas/tautan materi.
-// Pemilik: PJ-2.
+// Pemilik: PJ-2 (tampilan baru: PJ-1).
 // route.params: { classId } untuk materi baru, atau { materialId } untuk mengubah.
 import { useEffect, useState } from 'react';
-import { Alert, StyleSheet, Text } from 'react-native';
-import { AppTextInput, Button, ChoiceChips, FilePickerField, InfoBox, LoadingView, Screen, SelectInput } from '../../components';
+import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import {
+  AppTextInput,
+  Button,
+  Card,
+  ChoiceChips,
+  ClassPicker,
+  FilePickerField,
+  InfoBox,
+  LoadingView,
+  Screen,
+  SelectInput,
+} from '../../components';
 import { classLabel } from '../../hooks/useTeachingClass';
 import { getTeachingClasses } from '../../services/kelas';
 import {
@@ -18,7 +30,7 @@ import {
   uploadMaterialFile,
 } from '../../services/materi';
 import { fileNameFromPath } from '../../services/tugas';
-import { colors, fontSize, spacing } from '../../theme';
+import { colors, fonts, fontSize, radius, spacing } from '../../theme';
 
 const FILE_TYPES = {
   gambar: ['image/*'],
@@ -37,6 +49,17 @@ const FILE_HINTS = {
   video: 'MP4 · maks. 50 MB. Video panjang sebaiknya lewat tautan YouTube',
   modul: 'PDF, PPT, atau Word · maks. 50 MB',
 };
+
+function SectionTitle({ icon, children }) {
+  return (
+    <View style={styles.sectionRow}>
+      <View style={styles.sectionIcon}>
+        <Ionicons name={icon} size={14} color={colors.primary} />
+      </View>
+      <Text style={styles.sectionTitle}>{children}</Text>
+    </View>
+  );
+}
 
 export default function TambahMateriScreen({ navigation, route }) {
   const { classId: initialClassId, materialId } = route.params ?? {};
@@ -135,9 +158,21 @@ export default function TambahMateriScreen({ navigation, route }) {
   const kelas = classes.find((item) => item.id === classId);
 
   return (
-    <Screen edges={['bottom']}>
+    <Screen
+      edges={['bottom']}
+      footer={
+        <Button
+          title={isEdit ? 'Simpan Perubahan' : 'Simpan Materi'}
+          icon="checkmark"
+          onPress={handleSave}
+          loading={saving}
+        />
+      }
+    >
       {isEdit ? (
-        <Text style={styles.classInfo}>{kelas ? classLabel(kelas) : ''}</Text>
+        kelas ? (
+          <ClassPicker classes={[kelas]} classId={kelas.id} onChange={() => {}} />
+        ) : null
       ) : (
         <SelectInput
           label="Kelas"
@@ -149,89 +184,117 @@ export default function TambahMateriScreen({ navigation, route }) {
         />
       )}
 
-      <AppTextInput label="Judul materi" placeholder="Contoh: Manajemen Proses" value={title} onChangeText={setTitle} error={errors.title} />
-      <AppTextInput
-        label="Penjelasan (tab Teks)"
-        placeholder="Ringkasan atau isi materi yang dibaca siswa"
-        value={description}
-        onChangeText={setDescription}
-        multiline
-        textAlignVertical="top"
-        hint="Opsional. Untuk video, teks ini tampil sebagai Catatan materi."
-      />
+      <Card>
+        <SectionTitle icon="create">Isi materi</SectionTitle>
+        <AppTextInput
+          label="Judul materi"
+          icon="text-outline"
+          placeholder="Contoh: Manajemen Proses"
+          value={title}
+          onChangeText={setTitle}
+          error={errors.title}
+        />
+        <AppTextInput
+          label="Penjelasan (tab Teks)"
+          placeholder="Ringkasan atau isi materi yang dibaca siswa"
+          value={description}
+          onChangeText={setDescription}
+          multiline
+          textAlignVertical="top"
+          hint="Opsional. Untuk video, teks ini tampil sebagai Catatan materi."
+        />
+      </Card>
 
-      <ChoiceChips
-        label="Jenis materi"
-        options={MATERIAL_TYPES.map((value) => ({ value, label: MATERIAL_TYPE_LABELS[value] }))}
-        value={type}
-        onChange={(value) => {
-          setType(value);
-          setFile(null);
-          setErrors({});
-        }}
-      />
-
-      {type === 'video' ? (
+      <Card>
+        <SectionTitle icon="attach">Berkas materi</SectionTitle>
         <ChoiceChips
-          label="Sumber video"
-          options={[
-            { value: 'link', label: 'Tautan YouTube / URL' },
-            { value: 'file', label: 'Unggah berkas' },
-          ]}
-          value={videoSource}
+          label="Jenis materi"
+          options={MATERIAL_TYPES.map((value) => ({ value, label: MATERIAL_TYPE_LABELS[value] }))}
+          value={type}
           onChange={(value) => {
-            setVideoSource(value);
+            setType(value);
             setFile(null);
+            setErrors({});
           }}
         />
-      ) : null}
 
-      {usesLink ? (
-        <AppTextInput
-          label="Tautan video"
-          placeholder="https://www.youtube.com/watch?v=..."
-          value={link}
-          onChangeText={setLink}
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="url"
-          error={errors.link}
-        />
-      ) : (
-        <>
-          <FilePickerField
-            title={`Pilih berkas ${MATERIAL_TYPE_LABELS[type].toLowerCase()}`}
-            hint={FILE_HINTS[type]}
-            type={FILE_TYPES[type]}
-            file={file}
-            onChange={setFile}
-            error={errors.file}
-            style={styles.picker}
+        {type === 'video' ? (
+          <ChoiceChips
+            label="Sumber video"
+            options={[
+              { value: 'link', label: 'Tautan YouTube / URL' },
+              { value: 'file', label: 'Unggah berkas' },
+            ]}
+            value={videoSource}
+            onChange={(value) => {
+              setVideoSource(value);
+              setFile(null);
+            }}
           />
-          {keepsOldFile ? (
-            <Text style={styles.current}>Berkas saat ini: {fileNameFromPath(original.file_url)} (biarkan jika tidak diganti)</Text>
-          ) : null}
-        </>
-      )}
+        ) : null}
+
+        {usesLink ? (
+          <AppTextInput
+            label="Tautan video"
+            icon="link-outline"
+            placeholder="https://www.youtube.com/watch?v=..."
+            value={link}
+            onChangeText={setLink}
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="url"
+            error={errors.link}
+          />
+        ) : (
+          <>
+            <FilePickerField
+              title={`Pilih berkas ${MATERIAL_TYPE_LABELS[type].toLowerCase()}`}
+              hint={FILE_HINTS[type]}
+              type={FILE_TYPES[type]}
+              file={file}
+              onChange={setFile}
+              error={errors.file}
+              style={styles.picker}
+            />
+            {keepsOldFile ? (
+              <View style={styles.current}>
+                <Ionicons name="document-attach-outline" size={14} color={colors.textMuted} />
+                <Text style={styles.currentText}>
+                  Berkas saat ini: {fileNameFromPath(original.file_url)} (biarkan jika tidak diganti)
+                </Text>
+              </View>
+            ) : null}
+          </>
+        )}
+      </Card>
 
       {!isEdit ? (
         <InfoBox
           title="Urutan bab"
           message="Materi baru ditaruh di urutan terakhir. Urutan bisa diubah dari Kelola Materi."
-          style={styles.info}
+          style={styles.gap}
         />
       ) : null}
 
-      {errors.form ? <Text style={styles.error}>{errors.form}</Text> : null}
-      <Button title={isEdit ? 'Simpan Perubahan' : 'Simpan Materi'} onPress={handleSave} loading={saving} />
+      {errors.form ? <InfoBox tone="rose" message={errors.form} style={styles.gap} /> : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  classInfo: { fontSize: fontSize.body, fontWeight: '700', color: colors.primaryDark, marginBottom: spacing.md },
+  gap: { marginBottom: spacing.md },
+  sectionRow: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.md },
+  sectionIcon: {
+    width: 26,
+    height: 26,
+    borderRadius: radius.pill,
+    backgroundColor: colors.lavender,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: spacing.sm,
+  },
+  sectionTitle: { fontFamily: fonts.extrabold, fontSize: fontSize.body + 1, color: colors.text },
   picker: { marginBottom: spacing.sm },
-  current: { fontSize: fontSize.caption, color: colors.textMuted, marginBottom: spacing.md },
-  info: { marginVertical: spacing.md },
-  error: { color: colors.danger, fontSize: fontSize.caption, marginBottom: spacing.md, textAlign: 'center' },
+  current: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  currentText: { flex: 1, fontFamily: fonts.regular, fontSize: fontSize.caption, color: colors.textMuted },
 });
