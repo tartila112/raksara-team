@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AppTextInput, Button, InfoBox } from '../../components';
 import { useAuth } from '../../context/AuthContext';
 import { PHONE_PATTERN, updateMyProfile } from '../../services/profil';
@@ -74,6 +74,11 @@ export default function ProfilScreen() {
       signOut();
       return;
     }
+    // Alert.alert tidak berfungsi di web (react-native-web), jadi di browser pakai window.confirm.
+    if (Platform.OS === 'web') {
+      if (window.confirm('Keluar dari akun?\n\nKamu perlu login lagi untuk membuka RAKSARA.')) signOut();
+      return;
+    }
     Alert.alert('Keluar dari akun?', 'Kamu perlu login lagi untuk membuka RAKSARA.', [
       { text: 'Batal', style: 'cancel' },
       { text: 'Keluar', style: 'destructive', onPress: signOut },
@@ -96,6 +101,7 @@ export default function ProfilScreen() {
     );
   }
 
+  const isAdmin = role === 'admin';
   const identityLabel = isSiswa ? 'NIS' : 'NIP';
   const identityValue = isSiswa ? profile?.nis : profile?.nip;
 
@@ -113,17 +119,19 @@ export default function ProfilScreen() {
           <Text style={styles.name} numberOfLines={2}>
             {profile?.full_name ?? '-'}
           </Text>
-          <View style={[styles.roleBadge, isSiswa ? styles.roleSiswa : styles.roleGuru]}>
-            <Text style={styles.roleText}>{isSiswa ? 'Siswa' : 'Guru'}</Text>
+          <View style={[styles.roleBadge, isSiswa ? styles.roleSiswa : isAdmin ? styles.roleAdmin : styles.roleGuru]}>
+            <Text style={styles.roleText}>{isSiswa ? 'Siswa' : isAdmin ? 'Pengelola Materi' : 'Guru'}</Text>
           </View>
         </View>
       </View>
 
       <View style={styles.readOnly}>
-        <View style={styles.readOnlyRow}>
-          <Text style={styles.readOnlyLabel}>{identityLabel}</Text>
-          <Text style={styles.readOnlyValue}>{identityValue ?? '-'}</Text>
-        </View>
+        {isAdmin ? null : (
+          <View style={styles.readOnlyRow}>
+            <Text style={styles.readOnlyLabel}>{identityLabel}</Text>
+            <Text style={styles.readOnlyValue}>{identityValue ?? '-'}</Text>
+          </View>
+        )}
         <View style={styles.readOnlyRow}>
           <Text style={styles.readOnlyLabel}>Email</Text>
           <Text style={styles.readOnlyValue} numberOfLines={1}>
@@ -201,6 +209,7 @@ const styles = StyleSheet.create({
   },
   roleSiswa: { backgroundColor: colors.mint, borderColor: colors.mintBorder },
   roleGuru: { backgroundColor: colors.cream, borderColor: colors.creamBorder },
+  roleAdmin: { backgroundColor: colors.lavender, borderColor: colors.lavenderBorder },
   roleText: { fontSize: fontSize.caption, fontWeight: '700', color: colors.text },
 
   readOnly: { borderRadius: radius.md, backgroundColor: colors.surface, padding: spacing.md, marginBottom: spacing.lg },

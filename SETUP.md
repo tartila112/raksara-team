@@ -180,6 +180,24 @@ const { assignmentId } = route.params;
 5. Buat akun contoh di **Authentication → Users**, lalu jalankan `supabase/seed.sql`.
 6. Setiap perubahan skema berikutnya dibuat sebagai file baru (`004_...sql`). File lama jangan diedit.
 
+### Pustaka Materi & akun Pengelola Materi
+
+Pustaka Materi berisi materi umum (mis. Sistem Operasi) berupa video, audio, modul, dan latihan soal. Semua siswa dan guru yang sudah login bisa mempelajarinya tanpa bergabung ke kelas. Materinya diunggah oleh peran ketiga, `admin` (Pengelola Materi).
+
+1. Jalankan `supabase/migrations/005_pustaka.sql` di SQL Editor (setelah 001–004).
+2. Buat akun pengelola di **Authentication → Users → Add user** (email + password, centang *Auto Confirm User*).
+3. Jadikan akun itu admin:
+
+   ```sql
+   insert into public.profiles (id, role, full_name)
+   select id, 'admin', 'Tim Raksara' from auth.users where email = 'admin@raksara.id'
+   on conflict (id) do update set role = 'admin', full_name = excluded.full_name;
+   ```
+
+4. Di aplikasi: **Pilih Peran → Pengelola Materi**, masuk dengan email tersebut.
+
+Akun admin tidak bisa dibuat lewat layar Daftar. Alur mengisi pustaka: buat topik (tersimpan sebagai draf), lalu tambah video/audio/modul dan latihan soal, lalu **Terbitkan**. Topik draf hanya terlihat oleh pengelola. Siswa membuka pustaka dari tab **Pustaka**, guru dari pintasan **Pustaka Materi** di Beranda. Kode layarnya ada di `src/screens/pustaka/` dan query-nya di `src/services/pustaka.js`.
+
 `AuthContext` membaca tabel `profiles` dengan `id` = id pengguna Auth, lalu memakai kolom `role` (`'siswa'` atau `'guru'`) untuk memilih navigator. Pastikan nama kolom dan nilainya sesuai.
 
 ---

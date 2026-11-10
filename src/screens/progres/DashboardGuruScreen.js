@@ -22,6 +22,7 @@ const SHORTCUTS = [
   { label: 'Buat Pengumuman', icon: 'megaphone-outline', route: ROUTES.BUAT_PENGUMUMAN },
   { label: 'Pengumuman', icon: 'notifications-outline', route: ROUTES.PENGUMUMAN },
   { label: 'Rekap Kelas', icon: 'document-text-outline', route: ROUTES.REKAP },
+  { label: 'Pustaka Materi', icon: 'library-outline', route: ROUTES.PUSTAKA },
 ];
 
 function greeting(now = new Date()) {
