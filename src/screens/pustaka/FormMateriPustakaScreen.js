@@ -1,9 +1,11 @@
 // Form Materi Pustaka (admin) — unggah atau ubah satu materi: video, audio, atau modul.
-// Pemilik: PJ-2.
+// Pemilik: PJ-2 (tampilan baru: PJ-1).
 // route.params: { topicId } untuk materi baru, atau { itemId } untuk mengubah.
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { AppTextInput, Button, ChoiceChips, FilePickerField, InfoBox, LoadingView, Screen } from '../../components';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Ionicons } from '@expo/vector-icons';
+import { AppTextInput, Button, Card, ChoiceChips, FilePickerField, InfoBox, LoadingView, Screen } from '../../components';
 import {
   LIBRARY_TYPES,
   LIBRARY_TYPE_LABELS,
@@ -16,8 +18,8 @@ import {
   uploadLibraryFile,
 } from '../../services/pustaka';
 import { fileNameFromPath } from '../../services/tugas';
-import { colors, fontSize, radius, spacing } from '../../theme';
-import { TypeIcon, notify, pustakaStyles } from './PustakaParts';
+import { colors, fonts, fontSize, gradients, radius, spacing } from '../../theme';
+import { TYPE_ICONS, TYPE_TONES, notify } from './PustakaParts';
 
 const FILE_TYPES = {
   video: ['video/*'],
@@ -51,6 +53,35 @@ const TYPE_INFO = {
     linkPlaceholder: 'https://drive.google.com/...',
   },
 };
+
+// Kartu pilihan jenis materi (Video / Audio / Modul).
+function TypeTile({ type, selected, onPress }) {
+  const tone = TYPE_TONES[type];
+  const content = (
+    <>
+      <View style={[styles.tileIcon, { backgroundColor: selected ? colors.white : tone.backgroundColor }]}>
+        <Ionicons name={TYPE_ICONS[type]} size={20} color={selected ? colors.primary : tone.color} />
+      </View>
+      <Text style={[styles.tileText, selected && styles.tileTextSelected]}>{LIBRARY_TYPE_LABELS[type]}</Text>
+    </>
+  );
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="radio"
+      accessibilityState={{ selected }}
+      style={({ pressed }) => [styles.tileWrap, pressed && styles.pressed]}
+    >
+      {selected ? (
+        <LinearGradient colors={gradients.violet} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.tile}>
+          {content}
+        </LinearGradient>
+      ) : (
+        <View style={[styles.tile, styles.tileIdle]}>{content}</View>
+      )}
+    </Pressable>
+  );
+}
 
 export default function FormMateriPustakaScreen({ navigation, route }) {
   const { topicId: initialTopicId, itemId } = route.params ?? {};
@@ -144,125 +175,180 @@ export default function FormMateriPustakaScreen({ navigation, route }) {
 
   if (!topic && !errors.form) return <LoadingView />;
 
-  return (
-    <Screen edges={['bottom']}>
-      {topic ? <Text style={styles.topic}>Topik: {topic.title}</Text> : null}
-      {savedCount ? (
-        <InfoBox tone="mint" title={`${savedCount} materi tersimpan`} message="Lanjutkan mengisi materi berikutnya." style={styles.saved} />
-      ) : null}
-
-      <ChoiceChips
-        label="Jenis materi"
-        options={LIBRARY_TYPES.map((value) => ({ value, label: LIBRARY_TYPE_LABELS[value] }))}
-        value={type}
-        onChange={(value) => {
-          setType(value);
-          setFile(null);
-          setErrors({});
-        }}
-      />
-      <View style={styles.typeInfo}>
-        <TypeIcon type={type} size={36} />
-        <Text style={styles.typeText}>{info.description}</Text>
-      </View>
-
-      <AppTextInput
-        label="Judul materi"
-        placeholder="Contoh: Algoritma Penjadwalan Round Robin"
-        value={title}
-        onChangeText={setTitle}
-        error={errors.title}
-      />
-      <AppTextInput
-        label="Catatan / ringkasan"
-        placeholder="Poin penting yang perlu diingat pengguna"
-        value={description}
-        onChangeText={setDescription}
-        multiline
-        textAlignVertical="top"
-        hint="Opsional. Tampil di bawah video/audio/modul sebagai Catatan materi."
-      />
-
-      <ChoiceChips
-        label="Sumber"
-        options={[
-          { value: 'file', label: 'Unggah berkas' },
-          { value: 'link', label: 'Pakai tautan' },
-        ]}
-        value={source}
-        onChange={(value) => {
-          setSource(value);
-          setFile(null);
-          setErrors({});
-        }}
-      />
-
-      {usesLink ? (
-        <AppTextInput
-          label={info.linkLabel}
-          placeholder={info.linkPlaceholder}
-          value={link}
-          onChangeText={setLink}
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="url"
-          error={errors.link}
-        />
-      ) : (
-        <>
-          <FilePickerField
-            title={`Pilih berkas ${LIBRARY_TYPE_LABELS[type].toLowerCase()}`}
-            hint={info.fileHint}
-            type={FILE_TYPES[type]}
-            file={file}
-            onChange={setFile}
-            error={errors.file}
-            style={styles.picker}
-          />
-          {keepsOldFile ? (
-            <Text style={styles.current}>Berkas saat ini: {fileNameFromPath(original.file_url)} (biarkan jika tidak diganti)</Text>
-          ) : null}
-        </>
-      )}
-
-      {saving && file ? <Text style={styles.uploading}>Mengunggah berkas… jangan tutup layar ini.</Text> : null}
-      {errors.form ? <Text style={[pustakaStyles.error, styles.center]}>{errors.form}</Text> : null}
-
+  const footer = (
+    <View>
       <Button
         title={isEdit ? 'Simpan Perubahan' : 'Simpan Materi'}
+        icon="checkmark"
         onPress={() => handleSave('save')}
         loading={saving === 'save'}
         disabled={Boolean(saving) || !topic}
-        style={pustakaStyles.gap}
       />
       {!isEdit ? (
         <Button
           title="Simpan & Tambah Lagi"
+          icon="add"
           variant="secondary"
           onPress={() => handleSave('again')}
           loading={saving === 'again'}
           disabled={Boolean(saving) || !topic}
+          style={styles.footerGap}
         />
       ) : null}
+    </View>
+  );
+
+  return (
+    <Screen edges={['bottom']} footer={footer}>
+      {topic ? (
+        <View style={styles.topicPill}>
+          <Ionicons name="library" size={13} color={colors.primaryDark} />
+          <Text style={styles.topicText} numberOfLines={1}>
+            Topik: {topic.title}
+          </Text>
+        </View>
+      ) : null}
+      {savedCount ? (
+        <InfoBox
+          tone="mint"
+          icon="checkmark-circle"
+          title={`${savedCount} materi tersimpan`}
+          message="Lanjutkan mengisi materi berikutnya."
+          style={styles.gap}
+        />
+      ) : null}
+
+      <Text style={styles.label}>Jenis materi</Text>
+      <View style={styles.tiles}>
+        {LIBRARY_TYPES.map((value) => (
+          <TypeTile
+            key={value}
+            type={value}
+            selected={type === value}
+            onPress={() => {
+              setType(value);
+              setFile(null);
+              setErrors({});
+            }}
+          />
+        ))}
+      </View>
+      <Text style={styles.typeText}>{info.description}</Text>
+
+      <Card>
+        <AppTextInput
+          label="Judul materi"
+          icon="text-outline"
+          placeholder="Contoh: Algoritma Penjadwalan Round Robin"
+          value={title}
+          onChangeText={setTitle}
+          error={errors.title}
+        />
+        <AppTextInput
+          label="Catatan / ringkasan"
+          placeholder="Poin penting yang perlu diingat pengguna"
+          value={description}
+          onChangeText={setDescription}
+          multiline
+          textAlignVertical="top"
+          hint="Opsional. Tampil di bawah video/audio/modul sebagai Catatan materi."
+          style={styles.last}
+        />
+      </Card>
+
+      <Card>
+        <ChoiceChips
+          label="Sumber"
+          options={[
+            { value: 'file', label: 'Unggah berkas' },
+            { value: 'link', label: 'Pakai tautan' },
+          ]}
+          value={source}
+          onChange={(value) => {
+            setSource(value);
+            setFile(null);
+            setErrors({});
+          }}
+        />
+
+        {usesLink ? (
+          <AppTextInput
+            label={info.linkLabel}
+            icon="link-outline"
+            placeholder={info.linkPlaceholder}
+            value={link}
+            onChangeText={setLink}
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="url"
+            error={errors.link}
+            style={styles.last}
+          />
+        ) : (
+          <>
+            <FilePickerField
+              title={`Pilih berkas ${LIBRARY_TYPE_LABELS[type].toLowerCase()}`}
+              hint={info.fileHint}
+              type={FILE_TYPES[type]}
+              file={file}
+              onChange={setFile}
+              error={errors.file}
+            />
+            {keepsOldFile ? (
+              <View style={styles.current}>
+                <Ionicons name="document-attach-outline" size={14} color={colors.textMuted} />
+                <Text style={styles.currentText}>Berkas saat ini: {fileNameFromPath(original.file_url)} (biarkan jika tidak diganti)</Text>
+              </View>
+            ) : null}
+          </>
+        )}
+      </Card>
+
+      {saving && file ? (
+        <InfoBox tone="sky" icon="cloud-upload" message="Mengunggah berkas… jangan tutup layar ini." style={styles.gap} />
+      ) : null}
+      {errors.form ? <InfoBox tone="rose" message={errors.form} style={styles.gap} /> : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  topic: { fontSize: fontSize.body, fontWeight: '700', color: colors.primaryDark, marginBottom: spacing.md },
-  saved: { marginBottom: spacing.md },
-  typeInfo: {
+  gap: { marginBottom: spacing.md },
+  last: { marginBottom: 0 },
+  pressed: { transform: [{ scale: 0.97 }] },
+  footerGap: { marginTop: spacing.sm },
+
+  topicPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    padding: spacing.md,
-    marginBottom: spacing.lg,
+    alignSelf: 'flex-start',
+    gap: 5,
+    maxWidth: '100%',
+    paddingHorizontal: spacing.sm + 4,
+    paddingVertical: spacing.xs + 2,
+    borderRadius: radius.pill,
+    backgroundColor: colors.lavender,
+    marginBottom: spacing.md,
   },
-  typeText: { flex: 1, fontSize: fontSize.caption + 1, color: colors.textMuted, lineHeight: 19 },
-  picker: { marginBottom: spacing.sm },
-  current: { fontSize: fontSize.caption, color: colors.textMuted, marginBottom: spacing.md },
-  uploading: { fontSize: fontSize.caption, color: colors.primaryDark, textAlign: 'center', marginVertical: spacing.sm },
-  center: { textAlign: 'center' },
+  topicText: { flexShrink: 1, fontFamily: fonts.extrabold, fontSize: fontSize.caption + 1, color: colors.primaryDark },
+
+  label: { fontFamily: fonts.bold, fontSize: fontSize.body, color: colors.text, marginBottom: spacing.sm },
+  tiles: { flexDirection: 'row', gap: spacing.sm },
+  tileWrap: { flex: 1 },
+  tile: { alignItems: 'center', borderRadius: radius.lg, paddingVertical: spacing.md },
+  tileIdle: { backgroundColor: colors.white, borderWidth: 1.5, borderColor: colors.lavenderBorder },
+  tileIcon: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  tileText: { fontFamily: fonts.extrabold, fontSize: fontSize.body, color: colors.text, marginTop: spacing.sm },
+  tileTextSelected: { color: colors.white },
+  typeText: {
+    fontFamily: fonts.regular,
+    fontSize: fontSize.caption + 1,
+    color: colors.textMuted,
+    lineHeight: 19,
+    marginTop: spacing.sm,
+    marginBottom: spacing.md,
+  },
+
+  current: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing.sm },
+  currentText: { flex: 1, fontFamily: fonts.regular, fontSize: fontSize.caption, color: colors.textMuted },
 });
