@@ -1,5 +1,5 @@
 // Materi Pustaka — membuka satu materi pustaka: memutar video/audio atau membuka modul.
-// Pemilik: PJ-2.
+// Pemilik: PJ-2 (tampilan baru: PJ-1).
 // route.params: { itemId }
 // Video berkas/URL langsung diputar expo-video; tautan YouTube dibuka di YouTube (atau tab baru di web).
 // Audio diputar expo-audio. Video & audio otomatis ditandai selesai saat habis diputar.
@@ -9,8 +9,9 @@ import { useFocusEffect } from '@react-navigation/native';
 import { useEventListener } from 'expo';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { useVideoPlayer, VideoView } from 'expo-video';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
-import { Badge, Button, LoadingView, ProgressBar, Screen, StepHeader } from '../../components';
+import { Badge, Button, EmptyState, InfoBox, LoadingView, ProgressBar, Screen, StepHeader } from '../../components';
 import { useAuth } from '../../context/AuthContext';
 import { ROUTES } from '../../navigation/routes';
 import {
@@ -22,7 +23,7 @@ import {
   youtubeThumbnail,
 } from '../../services/pustaka';
 import { fileNameFromPath } from '../../services/tugas';
-import { colors, fontSize, radius, spacing } from '../../theme';
+import { colors, fonts, fontSize, gradients, radius, shadow, spacing } from '../../theme';
 import { TYPE_ICONS, TYPE_TONES, formatClock, pustakaStyles } from './PustakaParts';
 
 const SPEEDS = [1, 1.25, 1.5, 2, 0.75];
@@ -39,10 +40,13 @@ function YoutubeCard({ url }) {
       <Pressable onPress={() => Linking.openURL(url)} style={styles.media} accessibilityRole="button" accessibilityLabel="Tonton video di YouTube">
         <Image source={{ uri: youtubeThumbnail(url) }} style={StyleSheet.absoluteFill} resizeMode="cover" />
         <View style={styles.play}>
-          <Ionicons name="play" size={26} color={colors.violet} />
+          <Ionicons name="play" size={26} color={colors.primary} />
         </View>
       </Pressable>
-      <Text style={styles.mediaHint}>Video dibuka di YouTube. Tandai selesai setelah menonton.</Text>
+      <View style={styles.mediaHintRow}>
+        <Ionicons name="open-outline" size={13} color={colors.textMuted} />
+        <Text style={styles.mediaHint}>Video dibuka di YouTube. Tandai selesai setelah menonton.</Text>
+      </View>
     </>
   );
 }
@@ -97,9 +101,9 @@ function AudioPlayerCard({ url, title, onEnded }) {
 
   return (
     <View style={styles.audio}>
-      <View style={styles.audioArt}>
-        <Ionicons name="headset" size={40} color={colors.skyText} />
-      </View>
+      <LinearGradient colors={gradients.violet} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.audioArt}>
+        <Ionicons name="headset" size={38} color={colors.white} />
+      </LinearGradient>
       <Text style={styles.audioTitle} numberOfLines={2}>
         {title}
       </Text>
@@ -111,8 +115,14 @@ function AudioPlayerCard({ url, title, onEnded }) {
       </View>
 
       <View style={styles.audioControls}>
-        <Pressable onPress={() => skip(-10)} hitSlop={8} accessibilityRole="button" accessibilityLabel="Mundur 10 detik">
-          <Ionicons name="play-back" size={26} color={colors.text} />
+        <Pressable
+          onPress={() => skip(-10)}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel="Mundur 10 detik"
+          style={styles.skip}
+        >
+          <Ionicons name="play-back" size={22} color={colors.primaryDark} />
           <Text style={styles.skipText}>10 dtk</Text>
         </Pressable>
         <Pressable
@@ -120,18 +130,27 @@ function AudioPlayerCard({ url, title, onEnded }) {
           disabled={!status.isLoaded}
           accessibilityRole="button"
           accessibilityLabel={status.playing ? 'Jeda audio' : 'Putar audio'}
-          style={({ pressed }) => [styles.audioPlay, (pressed || !status.isLoaded) && pustakaStyles.pressed]}
+          style={({ pressed }) => [(pressed || !status.isLoaded) && pustakaStyles.pressed]}
         >
-          <Ionicons name={status.playing ? 'pause' : 'play'} size={30} color={colors.background} />
+          <LinearGradient colors={gradients.primary} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.audioPlay}>
+            <Ionicons name={status.playing ? 'pause' : 'play'} size={30} color={colors.white} />
+          </LinearGradient>
         </Pressable>
-        <Pressable onPress={() => skip(10)} hitSlop={8} accessibilityRole="button" accessibilityLabel="Maju 10 detik">
-          <Ionicons name="play-forward" size={26} color={colors.text} />
+        <Pressable
+          onPress={() => skip(10)}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel="Maju 10 detik"
+          style={styles.skip}
+        >
+          <Ionicons name="play-forward" size={22} color={colors.primaryDark} />
           <Text style={styles.skipText}>10 dtk</Text>
         </Pressable>
       </View>
 
       <Pressable onPress={changeSpeed} style={styles.speed} accessibilityRole="button" accessibilityLabel="Ubah kecepatan putar">
-        <Text style={styles.speedText}>Kecepatan {String(speed).replace('.', ',')}×</Text>
+        <Ionicons name="speedometer-outline" size={14} color={colors.primaryDark} />
+        <Text style={styles.speedText}>Kecepatan {String(speed).replace('.', ',')}x</Text>
       </Pressable>
     </View>
   );
@@ -140,11 +159,13 @@ function AudioPlayerCard({ url, title, onEnded }) {
 function ModulCard({ item, onOpen }) {
   return (
     <View style={[styles.media, styles.modul]}>
-      <Ionicons name={TYPE_ICONS.modul} size={40} color={TYPE_TONES.modul.color} />
+      <View style={styles.modulIcon}>
+        <Ionicons name={TYPE_ICONS.modul} size={34} color={TYPE_TONES.modul.color} />
+      </View>
       <Text style={styles.modulName} numberOfLines={2}>
         {fileNameFromPath(item.file_url) ?? 'Modul materi'}
       </Text>
-      <Button title="Buka Modul" variant="secondary" onPress={onOpen} style={styles.modulButton} />
+      <Button title="Buka Modul" icon="open-outline" variant="secondary" onPress={onOpen} style={styles.modulButton} />
     </View>
   );
 }
@@ -159,11 +180,11 @@ export default function MateriPustakaScreen({ navigation, route }) {
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
-    setError(null);
     try {
       const result = await getLibraryItemDetail(itemId);
       const url = await getLibraryFileUrl(result.item).catch(() => null);
       setDetail({ ...result, url });
+      setError(null);
     } catch (e) {
       setError(e.message);
     }
@@ -218,8 +239,8 @@ export default function MateriPustakaScreen({ navigation, route }) {
     return (
       <Screen>
         <StepHeader />
-        <Text style={pustakaStyles.error}>{error}</Text>
-        <Button title="Coba lagi" variant="outline" onPress={load} />
+        <EmptyState title="Materi gagal dimuat" message={error} mood="sad" />
+        <Button title="Coba lagi" variant="secondary" onPress={load} />
       </Screen>
     );
   }
@@ -230,6 +251,7 @@ export default function MateriPustakaScreen({ navigation, route }) {
   if (!url) {
     media = (
       <View style={styles.media}>
+        <Ionicons name="cloud-offline-outline" size={30} color={colors.textMuted} />
         <Text style={styles.empty}>Berkas materi tidak bisa dimuat.</Text>
       </View>
     );
@@ -244,39 +266,56 @@ export default function MateriPustakaScreen({ navigation, route }) {
   return (
     <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />}>
       <StepHeader step={`Materi ${detail.position}/${detail.total}`} />
-      <Badge label={LIBRARY_TYPE_LABELS[item.type]} tone={TYPE_TONES[item.type].tone} style={styles.badge} />
+      <Badge
+        label={LIBRARY_TYPE_LABELS[item.type]}
+        tone={TYPE_TONES[item.type].tone}
+        icon={TYPE_ICONS[item.type]}
+        style={styles.badge}
+      />
       <Text style={pustakaStyles.title}>{item.title}</Text>
       <Text style={[pustakaStyles.subtitle, styles.subtitle]}>{[item.topic?.subject, item.topic?.title].filter(Boolean).join(' · ')}</Text>
 
       {media}
 
       <View style={styles.notes}>
-        <Text style={styles.notesTitle}>Catatan materi</Text>
-        <Text style={styles.notesText}>{item.description || 'Belum ada catatan untuk materi ini.'}</Text>
+        <View style={styles.notesBar} />
+        <View style={styles.notesBody}>
+          <Text style={pustakaStyles.eyebrow}>CATATAN MATERI</Text>
+          <Text style={styles.notesText}>{item.description || 'Belum ada catatan untuk materi ini.'}</Text>
+        </View>
       </View>
 
-      {error ? <Text style={pustakaStyles.error}>{error}</Text> : null}
+      {error ? <InfoBox tone="rose" message={error} style={styles.gap} /> : null}
       <View style={pustakaStyles.spacer} />
 
       {isAdmin ? (
         <Button
           title="Ubah Materi"
+          icon="create-outline"
           onPress={() => navigation.navigate(ROUTES.FORM_MATERI_PUSTAKA, { itemId: item.id })}
           style={pustakaStyles.gap}
         />
       ) : isCompleted ? (
         <View style={styles.done}>
-          <Ionicons name="checkmark-circle" size={18} color={colors.successDark} />
+          <View style={styles.doneIcon}>
+            <Ionicons name="checkmark" size={14} color={colors.white} />
+          </View>
           <Text style={styles.doneText}>Materi ini sudah kamu selesaikan</Text>
         </View>
       ) : (
-        <Button title="Tandai Selesai" loading={saving} onPress={() => run(markCompleted)} style={pustakaStyles.gap} />
+        <Button
+          title="Tandai Selesai"
+          icon="checkmark-circle"
+          loading={saving}
+          onPress={() => run(markCompleted)}
+          style={pustakaStyles.gap}
+        />
       )}
 
       <View style={styles.navRow}>
         {previous ? (
           <Button
-            title="← Sebelumnya"
+            title="Sebelumnya"
             variant="outline"
             onPress={() => navigation.replace(ROUTES.MATERI_PUSTAKA, { itemId: previous.id })}
             style={styles.navButton}
@@ -284,7 +323,8 @@ export default function MateriPustakaScreen({ navigation, route }) {
         ) : null}
         {next ? (
           <Button
-            title="Berikutnya →"
+            title="Berikutnya"
+            icon="arrow-forward"
             variant={isCompleted || isAdmin ? 'primary' : 'secondary'}
             onPress={() => navigation.replace(ROUTES.MATERI_PUSTAKA, { itemId: next.id })}
             style={styles.navButton}
@@ -303,78 +343,104 @@ export default function MateriPustakaScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  badge: { marginBottom: spacing.sm },
+  gap: { marginBottom: spacing.md },
+  badge: { alignSelf: 'flex-start', marginBottom: spacing.sm },
   subtitle: { marginBottom: spacing.md },
   media: {
     height: 210,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.lavenderBorder,
-    backgroundColor: colors.primarySoft,
+    borderRadius: radius.xl,
+    backgroundColor: colors.white,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
+    gap: spacing.sm,
+    ...shadow.soft,
   },
-  mediaHint: { fontSize: fontSize.caption, color: colors.textMuted, textAlign: 'center', marginTop: spacing.sm },
-  empty: { fontSize: fontSize.body, color: colors.textMuted },
+  mediaHintRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, marginTop: spacing.sm },
+  mediaHint: { fontFamily: fonts.semibold, fontSize: fontSize.caption, color: colors.textMuted },
+  empty: { fontFamily: fonts.semibold, fontSize: fontSize.body, color: colors.textMuted },
   play: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: 'rgba(255,255,255,0.85)',
+    width: 58,
+    height: 58,
+    borderRadius: radius.pill,
+    backgroundColor: 'rgba(255,255,255,0.92)',
     alignItems: 'center',
     justifyContent: 'center',
   },
 
-  audio: { borderRadius: radius.lg, backgroundColor: colors.sky, padding: spacing.lg, alignItems: 'center' },
-  audioArt: {
-    width: 88,
-    height: 88,
-    borderRadius: 44,
-    backgroundColor: colors.background,
+  audio: {
+    borderRadius: radius.xl,
+    backgroundColor: colors.white,
+    padding: spacing.lg,
     alignItems: 'center',
-    justifyContent: 'center',
+    ...shadow.soft,
   },
-  audioTitle: { fontSize: fontSize.subtitle, fontWeight: '700', color: colors.text, textAlign: 'center', marginTop: spacing.md },
-  audioBar: { alignSelf: 'stretch', marginTop: spacing.lg, backgroundColor: 'rgba(255,255,255,0.8)' },
+  audioArt: { width: 92, height: 92, borderRadius: 30, alignItems: 'center', justifyContent: 'center' },
+  audioTitle: { fontFamily: fonts.black, fontSize: fontSize.subtitle, color: colors.text, textAlign: 'center', marginTop: spacing.md },
+  audioBar: { alignSelf: 'stretch', marginTop: spacing.lg },
   audioTimes: { alignSelf: 'stretch', flexDirection: 'row', justifyContent: 'space-between', marginTop: spacing.xs },
-  audioTime: { fontSize: fontSize.caption, color: colors.skyText },
+  audioTime: { fontFamily: fonts.bold, fontSize: fontSize.caption, color: colors.textMuted },
   audioControls: { flexDirection: 'row', alignItems: 'center', gap: spacing.xl, marginTop: spacing.md },
-  skipText: { fontSize: fontSize.caption - 2, color: colors.textMuted, textAlign: 'center' },
-  audioPlay: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: colors.dark,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  skip: { alignItems: 'center' },
+  skipText: { fontFamily: fonts.bold, fontSize: fontSize.caption - 2, color: colors.textMuted, marginTop: 1 },
+  audioPlay: { width: 68, height: 68, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', ...shadow.strong },
   speed: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
     marginTop: spacing.md,
-    backgroundColor: colors.background,
+    backgroundColor: colors.lavender,
     borderRadius: radius.pill,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs + 2,
   },
-  speedText: { fontSize: fontSize.caption, fontWeight: '600', color: colors.skyText },
+  speedText: { fontFamily: fonts.bold, fontSize: fontSize.caption, color: colors.primaryDark },
 
-  modul: { padding: spacing.md, backgroundColor: colors.cream, borderColor: colors.creamBorder },
-  modulName: { fontSize: fontSize.body, fontWeight: '700', color: colors.text, marginTop: spacing.sm, textAlign: 'center' },
+  modul: { padding: spacing.md, backgroundColor: colors.cream, gap: 0 },
+  modulIcon: {
+    width: 64,
+    height: 64,
+    borderRadius: 20,
+    backgroundColor: colors.white,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modulName: { fontFamily: fonts.extrabold, fontSize: fontSize.body, color: colors.text, marginTop: spacing.sm, textAlign: 'center' },
   modulButton: { marginTop: spacing.md, paddingHorizontal: spacing.xl },
 
   notes: {
+    flexDirection: 'row',
     borderRadius: radius.lg,
+    overflow: 'hidden',
+    backgroundColor: colors.white,
     borderWidth: 1,
-    borderColor: colors.lavenderBorder,
-    backgroundColor: colors.primarySoft,
-    padding: spacing.md,
+    borderColor: '#F1ECFB',
     marginTop: spacing.md,
+    ...shadow.soft,
   },
-  notesTitle: { fontSize: fontSize.body, fontWeight: '700', color: colors.text, marginBottom: spacing.xs },
-  notesText: { fontSize: fontSize.body, color: colors.textMuted, lineHeight: 20 },
+  notesBar: { width: 5, backgroundColor: colors.primary },
+  notesBody: { flex: 1, padding: spacing.md },
+  notesText: { fontFamily: fonts.regular, fontSize: fontSize.body, color: colors.text, lineHeight: 21, marginTop: spacing.sm },
 
-  done: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginBottom: spacing.md },
-  doneText: { fontSize: fontSize.caption + 1, color: colors.successDark, fontWeight: '600' },
+  done: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    paddingVertical: spacing.sm + 4,
+    borderRadius: radius.pill,
+    backgroundColor: colors.mint,
+    marginBottom: spacing.sm + 2,
+  },
+  doneIcon: {
+    width: 22,
+    height: 22,
+    borderRadius: radius.pill,
+    backgroundColor: colors.success,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  doneText: { fontFamily: fonts.extrabold, fontSize: fontSize.caption + 1, color: colors.successDark },
   navRow: { flexDirection: 'row', gap: spacing.sm },
   navButton: { flex: 1 },
 });

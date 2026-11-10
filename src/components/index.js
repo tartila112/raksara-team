@@ -30,3 +30,4 @@ export { default as SelectInput } from './SelectInput';
 export { default as Sparkle } from './Sparkle';
 export { default as StatTile } from './StatTile';
 export { default as StepHeader } from './StepHeader';
+export { default as TopicCover, coverPalette } from './TopicCover';
