@@ -1,52 +1,31 @@
 // Login — Tabel 2.1 no. 2 — masuk dengan NIS/NIP atau email dan kata sandi.
 // Pemilik: PJ-1.
-// route.params.role: 'siswa' | 'guru' (dari Pilih Peran / Pendaftaran Berhasil).
+// route.params.role: 'siswa' | 'guru' | 'admin' (dari Pilih Peran / Pendaftaran Berhasil).
 import { useEffect, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
-import { AppTextInput, Button, Illustration, Logo, Screen } from '../../components';
+import { AppTextInput, Button, Card, Illustration, InfoBox, Screen, SegmentedControl, StepHeader } from '../../components';
 import { useAuth } from '../../context/AuthContext';
 import { ROUTES } from '../../navigation/routes';
 import { signIn, signOut } from '../../services/auth';
-import { colors, fontSize, radius, spacing } from '../../theme';
+import { colors, fonts, fontSize, radius, spacing } from '../../theme';
 
 // "Ingat saya" menyimpan email/NIS/NIP terakhir supaya terisi otomatis.
 const REMEMBER_KEY = 'raksara:login-identifier';
 
 const COPY = {
-  siswa: { tagline: 'Belajar, berkembang, dan raih masa\ndepan bersama kami.', idLabel: 'NIS' },
-  guru: { tagline: 'Kelola kelas, materi, tugas, dan presensi dengan mudah.', idLabel: 'NIP' },
+  siswa: { title: 'Halo, Siswa!', tagline: 'Masuk untuk lanjut belajar bersama kelasmu.', idLabel: 'NIS' },
+  guru: { title: 'Halo, Guru!', tagline: 'Masuk untuk mengelola kelas, materi, tugas, dan presensi.', idLabel: 'NIP' },
   // Pengelola Materi: akun dibuat tim (bukan lewat Daftar), masuk dengan email saja.
-  admin: { tagline: 'Kelola Pustaka Materi untuk semua pengguna Raksara.', idLabel: null },
-};
-
-// Warna per peran sesuai mockup: siswa bergaris lavender, guru bergaris navy.
-const ACCENT = {
-  siswa: { active: '#000000', outline: colors.lavenderBorder },
-  guru: { active: colors.dark, outline: colors.dark },
-  admin: { active: colors.dark, outline: colors.dark },
+  admin: { title: 'Pengelola Materi', tagline: 'Masuk untuk mengelola Pustaka Materi RAKSARA.', idLabel: null },
 };
 
 const ROLE_NAMES = { siswa: 'Siswa', guru: 'Guru', admin: 'Pengelola Materi' };
-
-function RoleTab({ label, active, accent, onPress }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="tab"
-      accessibilityState={{ selected: active }}
-      style={[
-        styles.tab,
-        { borderColor: accent.outline },
-        active && { backgroundColor: accent.active, borderColor: accent.active },
-      ]}
-    >
-      <Ionicons name="person-outline" size={16} color={active ? colors.background : colors.dark} />
-      <Text style={[styles.tabLabel, active && styles.tabLabelActive]}>{label}</Text>
-    </Pressable>
-  );
-}
+const ROLE_OPTIONS = [
+  { value: 'siswa', label: 'Siswa' },
+  { value: 'guru', label: 'Guru' },
+];
 
 export default function LoginScreen({ navigation, route }) {
   const { setHoldAuthStack, setJustSignedIn } = useAuth();
@@ -57,10 +36,7 @@ export default function LoginScreen({ navigation, route }) {
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const copy = COPY[role];
-  const accent = ACCENT[role];
   const isAdmin = role === 'admin';
-  const otherRole = role === 'siswa' ? 'guru' : 'siswa';
-  const roleName = (value) => ROLE_NAMES[value];
   const identifierLabel = copy.idLabel ? `Email atau ${copy.idLabel}` : 'Email';
 
   useEffect(() => {
@@ -73,6 +49,11 @@ export default function LoginScreen({ navigation, route }) {
       })
       .catch(() => {});
   }, []);
+
+  function handleChangeRole(value) {
+    setRole(value);
+    setErrors({});
+  }
 
   async function handleLogin() {
     const nextErrors = {};
@@ -93,7 +74,7 @@ export default function LoginScreen({ navigation, route }) {
               ? 'Akun ini adalah akun Pengelola Materi. Kembali ke Pilih Peran, lalu pilih "Pengelola Materi".'
               : isAdmin
                 ? 'Akun ini bukan akun Pengelola Materi.'
-                : `Akun ini terdaftar sebagai ${profile.role}. Pilih tab ${roleName(profile.role)}.`,
+                : `Akun ini terdaftar sebagai ${profile.role}. Pilih ${ROLE_NAMES[profile.role]} di atas.`,
         });
         return;
       }
@@ -104,85 +85,84 @@ export default function LoginScreen({ navigation, route }) {
       setErrors({ form: error.message });
     } finally {
       setSubmitting(false);
-      // Melepas AuthStack: jika login berhasil, RootNavigator pindah ke tab siswa/guru.
+      // Melepas AuthStack: jika login berhasil, RootNavigator pindah ke tab siswa/guru/admin.
       setHoldAuthStack(false);
     }
   }
 
   return (
     <Screen>
-      <Logo style={styles.logo} />
-      <Illustration variant={isAdmin ? 'guru' : role} style={styles.illustration} />
+      <StepHeader />
+      <Illustration variant={role} />
 
-      <Text style={styles.title}>{isAdmin ? 'Masuk sebagai Pengelola Materi' : 'Selamat Datang di Raksara!'}</Text>
+      <Text style={styles.title}>{copy.title}</Text>
       <Text style={styles.tagline}>{copy.tagline}</Text>
 
       {isAdmin ? null : (
-        <View style={styles.tabs}>
-          <RoleTab label={roleName(role)} active accent={accent} onPress={() => {}} />
-          <View style={styles.tabGap} />
-          <RoleTab label={roleName(otherRole)} active={false} accent={accent} onPress={() => setRole(otherRole)} />
-        </View>
+        <SegmentedControl options={ROLE_OPTIONS} value={role} onChange={handleChangeRole} style={styles.segment} />
       )}
 
-      <AppTextInput
-        icon="mail-outline"
-        placeholder={identifierLabel}
-        value={identifier}
-        onChangeText={setIdentifier}
-        autoCapitalize="none"
-        autoCorrect={false}
-        keyboardType="email-address"
-        fieldStyle={[styles.field, { borderColor: accent.outline }]}
-        error={errors.identifier}
-      />
-      <AppTextInput
-        icon="lock-closed-outline"
-        placeholder="Password"
-        value={password}
-        onChangeText={setPassword}
-        secure
-        fieldStyle={[styles.field, { borderColor: accent.outline }]}
-        error={errors.password}
-        onSubmitEditing={handleLogin}
-      />
+      <Card>
+        <AppTextInput
+          label={identifierLabel}
+          icon="mail-outline"
+          placeholder={copy.idLabel ? `nama@email.com atau ${copy.idLabel}` : 'nama@email.com'}
+          value={identifier}
+          onChangeText={setIdentifier}
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="email-address"
+          error={errors.identifier}
+        />
+        <AppTextInput
+          label="Password"
+          icon="lock-closed-outline"
+          placeholder="Password"
+          value={password}
+          onChangeText={setPassword}
+          secure
+          error={errors.password}
+          onSubmitEditing={handleLogin}
+        />
 
-      <View style={styles.row}>
-        <Pressable
-          style={styles.remember}
-          onPress={() => setRemember((value) => !value)}
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: remember }}
-        >
-          <View style={[styles.checkbox, remember && styles.checkboxOn]}>
-            {remember ? <Ionicons name="checkmark" size={12} color={colors.background} /> : null}
-          </View>
-          <Text style={styles.small}>Ingat saya</Text>
-        </Pressable>
-        <Pressable
-          hitSlop={8}
-          onPress={() =>
-            Alert.alert('Lupa password', 'Hubungi guru atau admin sekolah untuk mengatur ulang password akunmu.')
-          }
-        >
-          <Text style={styles.link}>Lupa password?</Text>
-        </Pressable>
-      </View>
+        <View style={styles.row}>
+          <Pressable
+            style={styles.remember}
+            onPress={() => setRemember((value) => !value)}
+            hitSlop={6}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: remember }}
+          >
+            <View style={[styles.checkbox, remember && styles.checkboxOn]}>
+              {remember ? <Ionicons name="checkmark" size={13} color={colors.white} /> : null}
+            </View>
+            <Text style={styles.small}>Ingat saya</Text>
+          </Pressable>
+          <Pressable
+            hitSlop={8}
+            onPress={() =>
+              Alert.alert('Lupa password', 'Hubungi guru atau admin sekolah untuk mengatur ulang password akunmu.')
+            }
+          >
+            <Text style={styles.link}>Lupa password?</Text>
+          </Pressable>
+        </View>
+      </Card>
 
-      {errors.form ? <Text style={styles.formError}>{errors.form}</Text> : null}
+      {errors.form ? <InfoBox tone="rose" message={errors.form} style={styles.formError} /> : null}
 
-      <Button title="Masuk" onPress={handleLogin} loading={submitting} style={styles.submit} />
+      <Button title="Masuk" icon="arrow-forward" onPress={handleLogin} loading={submitting} />
 
       {isAdmin ? (
-        <Text style={[styles.footerText, styles.adminNote]}>Akun pengelola dibuat oleh tim Raksara.</Text>
+        <Text style={[styles.footerText, styles.adminNote]}>Akun pengelola dibuat oleh tim RAKSARA.</Text>
       ) : (
         <View style={styles.footer}>
-          <Text style={styles.footerText}>Belum punya akun?  </Text>
+          <Text style={styles.footerText}>Belum punya akun? </Text>
           <Pressable
             hitSlop={8}
             onPress={() => navigation.navigate(role === 'siswa' ? ROUTES.DAFTAR_SISWA : ROUTES.DAFTAR_GURU)}
           >
-            <Text style={styles.footerText}>Daftar</Text>
+            <Text style={styles.footerLink}>Daftar sekarang</Text>
           </Pressable>
         </View>
       )}
@@ -191,62 +171,52 @@ export default function LoginScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  logo: { alignSelf: 'center', marginTop: spacing.md, marginBottom: spacing.lg },
-  // Ilustrasi sedikit melebar melewati padding layar, seperti di mockup.
-  illustration: { width: undefined, alignSelf: 'stretch', marginHorizontal: -spacing.sm },
   title: {
-    fontSize: fontSize.subtitle + 1,
-    fontWeight: '700',
-    color: colors.primaryDark,
+    fontFamily: fonts.black,
+    fontSize: fontSize.heading,
+    color: colors.text,
     textAlign: 'center',
-    marginTop: spacing.sm,
+    marginTop: spacing.lg,
   },
   tagline: {
+    fontFamily: fonts.regular,
     fontSize: fontSize.body,
     color: colors.textMuted,
     textAlign: 'center',
     lineHeight: 21,
     marginTop: spacing.xs,
-    marginBottom: spacing.xl,
+    marginBottom: spacing.lg,
   },
-  tabs: { flexDirection: 'row', marginBottom: spacing.lg + spacing.xs },
-  tabGap: { width: spacing.sm },
-  tab: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-    paddingVertical: spacing.md - 2,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-  },
-  tabLabel: { fontSize: fontSize.body, color: colors.textMuted },
-  tabLabelActive: { color: colors.background, fontWeight: '600' },
-  field: { paddingVertical: 2, borderRadius: radius.md + 2 },
-  row: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: spacing.md,
-  },
+  segment: { marginBottom: spacing.md },
+
+  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   remember: { flexDirection: 'row', alignItems: 'center' },
   checkbox: {
-    width: 16,
-    height: 16,
-    borderRadius: 4,
+    width: 20,
+    height: 20,
+    borderRadius: 6,
     borderWidth: 1.5,
-    borderColor: colors.primary,
+    borderColor: colors.lavenderBorder,
+    backgroundColor: colors.white,
     marginRight: spacing.sm,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  checkboxOn: { backgroundColor: colors.primaryDark, borderColor: colors.primaryDark },
-  small: { fontSize: fontSize.caption, color: colors.text },
-  link: { fontSize: fontSize.caption, color: colors.primary },
-  formError: { color: colors.danger, fontSize: fontSize.caption, textAlign: 'center', marginBottom: spacing.md },
-  submit: { paddingVertical: spacing.md + 2, marginTop: spacing.sm },
-  footer: { flexDirection: 'row', justifyContent: 'center', marginTop: spacing.md, marginBottom: spacing.md },
-  footerText: { fontSize: fontSize.caption, color: colors.textMuted },
-  adminNote: { textAlign: 'center', marginVertical: spacing.md },
+  checkboxOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  small: { fontFamily: fonts.semibold, fontSize: fontSize.caption + 1, color: colors.text },
+  link: { fontFamily: fonts.bold, fontSize: fontSize.caption + 1, color: colors.primary },
+
+  formError: { marginBottom: spacing.md },
+
+  footer: { flexDirection: 'row', justifyContent: 'center', marginTop: spacing.lg, marginBottom: spacing.sm },
+  footerText: { fontFamily: fonts.regular, fontSize: fontSize.caption + 1, color: colors.textMuted },
+  footerLink: { fontFamily: fonts.extrabold, fontSize: fontSize.caption + 1, color: colors.primaryDark },
+  adminNote: {
+    textAlign: 'center',
+    marginTop: spacing.lg,
+    padding: spacing.sm,
+    borderRadius: radius.pill,
+    backgroundColor: colors.lavender,
+    overflow: 'hidden',
+  },
 });

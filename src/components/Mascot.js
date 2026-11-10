@@ -6,7 +6,7 @@
 //   mood     — 'happy' | 'wink' | 'celebrate' | 'sad' | 'think'
 //   animated — true: melayang naik-turun & berkedip (default true)
 //   style    — gaya pembungkus
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Animated, Easing, View } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
@@ -68,6 +68,9 @@ export default function Mascot({ size = 120, mood = 'happy', animated = true, st
   // useState(() => ...) membuat nilai animasi sekali saja (pengganti useRef(...).current).
   const [float] = useState(() => new Animated.Value(0));
   const [blink, setBlink] = useState(false);
+  // Id gradasi unik per maskot, supaya beberapa maskot di layar berbeda tidak saling bentrok.
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
+  const bodyFill = `url(#raksaBody${uid})`;
 
   // Melayang naik-turun pelan.
   useEffect(() => {
@@ -104,12 +107,12 @@ export default function Mascot({ size = 120, mood = 'happy', animated = true, st
       <Animated.View style={{ transform: [{ translateY }] }}>
         <Svg width={size} height={size} viewBox="0 0 200 200">
           <Defs>
-            <LinearGradient id="raksaBody" x1="0" y1="0" x2="1" y2="1">
+            <LinearGradient id={`raksaBody${uid}`} x1="0" y1="0" x2="1" y2="1">
               <Stop offset="0" stopColor="#B49BFF" />
               <Stop offset="0.55" stopColor="#8B6BFA" />
               <Stop offset="1" stopColor="#7C5CFC" />
             </LinearGradient>
-            <LinearGradient id="raksaPage" x1="0" y1="0" x2="0" y2="1">
+            <LinearGradient id={`raksaPage${uid}`} x1="0" y1="0" x2="0" y2="1">
               <Stop offset="0" stopColor="#FFFFFF" />
               <Stop offset="1" stopColor="#F1ECFF" />
             </LinearGradient>
@@ -123,13 +126,13 @@ export default function Mascot({ size = 120, mood = 'happy', animated = true, st
           {/* tangan terangkat saat merayakan */}
           {celebrate ? (
             <>
-              <Ellipse cx={34} cy={86} rx={9} ry={15} fill="url(#raksaBody)" transform="rotate(-30 34 86)" />
-              <Ellipse cx={166} cy={86} rx={9} ry={15} fill="url(#raksaBody)" transform="rotate(30 166 86)" />
+              <Ellipse cx={34} cy={86} rx={9} ry={15} fill={bodyFill} transform="rotate(-30 34 86)" />
+              <Ellipse cx={166} cy={86} rx={9} ry={15} fill={bodyFill} transform="rotate(30 166 86)" />
             </>
           ) : null}
 
           {/* badan, pita pembatas buku, kilau */}
-          <Rect x={32} y={44} width={136} height={136} rx={54} fill="url(#raksaBody)" />
+          <Rect x={32} y={44} width={136} height={136} rx={54} fill={bodyFill} />
           <Path d="M120 44 L120 80 L129 72 L138 80 L138 44 Z" fill="#FF6FB1" />
           <Ellipse cx={64} cy={70} rx={15} ry={8} fill="#FFFFFF" opacity={0.35} transform="rotate(-30 64 70)" />
 
@@ -144,8 +147,8 @@ export default function Mascot({ size = 120, mood = 'happy', animated = true, st
             d="M48 150 Q74 141 100 150 Q126 141 152 150 L152 180 Q126 171 100 180 Q74 171 48 180 Z"
             fill="#FF6FB1"
           />
-          <Path d="M53 149 Q76 141 100 149 L100 175 Q76 167 53 174 Z" fill="url(#raksaPage)" />
-          <Path d="M147 149 Q124 141 100 149 L100 175 Q124 167 147 174 Z" fill="url(#raksaPage)" />
+          <Path d="M53 149 Q76 141 100 149 L100 175 Q76 167 53 174 Z" fill={`url(#raksaPage${uid})`} />
+          <Path d="M147 149 Q124 141 100 149 L100 175 Q124 167 147 174 Z" fill={`url(#raksaPage${uid})`} />
           <Path
             d="M62 155 Q76 151 90 155 M62 162 Q76 158 90 162 M110 155 Q124 151 138 155 M110 162 Q124 158 138 162"
             stroke="#DED3FF"
