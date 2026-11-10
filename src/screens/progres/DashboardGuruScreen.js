@@ -1,6 +1,3 @@
-// Beranda Guru — Tabel 2.1 no. 16 — ringkasan kelas, tugas yang perlu dinilai, kehadiran,
-// jadwal mengajar hari ini, dan pintasan administrasi.
-// Pemilik: PJ-1 (Annisa).
 import { useCallback, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';

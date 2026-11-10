@@ -1,7 +1,3 @@
-// Rekap Kelas — guru melihat rekap per siswa (kehadiran, nilai, tugas, materi) dan mengunduh/
-// membagikannya sebagai file CSV untuk pihak sekolah (use case "Unduh Rekap untuk Sekolah").
-// Pemilik: PJ-1 (Annisa).
-// Dibuka dari Dashboard Guru: navigation.navigate(ROUTES.REKAP, { classId? })
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
