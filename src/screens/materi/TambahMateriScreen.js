@@ -2,7 +2,7 @@
 // Pemilik: PJ-2 (tampilan baru: PJ-1).
 // route.params: { classId } untuk materi baru, atau { materialId } untuk mengubah.
 import { useEffect, useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import {
   AppTextInput,
@@ -32,6 +32,7 @@ import {
 import { fileNameFromPath } from '../../services/tugas';
 import { colors, fonts, fontSize, radius, spacing } from '../../theme';
 import { playFeedback } from '../../lib/feedback';
+import { notify } from '../../lib/dialog';
 
 const FILE_TYPES = {
   gambar: ['image/*'],
@@ -146,7 +147,7 @@ export default function TambahMateriScreen({ navigation, route }) {
         });
       }
       playFeedback('simpan');
-      Alert.alert('Tersimpan', isEdit ? 'Perubahan materi sudah disimpan.' : 'Materi baru sudah bisa dilihat siswa.');
+      notify('Tersimpan', isEdit ? 'Perubahan materi sudah disimpan.' : 'Materi baru sudah bisa dilihat siswa.');
       navigation.goBack();
     } catch (e) {
       setErrors({ form: e.message });

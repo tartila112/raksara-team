@@ -1,13 +1,14 @@
 // Profil — lihat & ubah data diri (nama, nomor HP, kelas sekolah) dan keluar dari akun.
 // Pemilik: PJ-1 (Annisa). Dipakai siswa, guru, dan Pengelola Materi.
 import { useState } from 'react';
-import { Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { AppTextInput, Button, Card, InfoBox, initials, Screen, SectionHeader } from '../../components';
 import { useAuth } from '../../context/AuthContext';
 import { PHONE_PATTERN, updateMyProfile } from '../../services/profil';
 import { colors, fonts, fontSize, gradients, radius, shadow, spacing } from '../../theme';
+import { confirmAction } from '../../lib/dialog';
 
 const ROLE_LABEL = { siswa: 'Siswa', guru: 'Guru', admin: 'Pengelola Materi' };
 
@@ -79,16 +80,13 @@ export default function ProfilScreen() {
     }
   }
 
-  function handleSignOut() {
-    // Alert.alert tidak berfungsi di web (react-native-web), jadi di browser pakai window.confirm.
-    if (Platform.OS === 'web') {
-      if (window.confirm('Keluar dari akun?\n\nKamu perlu login lagi untuk membuka RAKSARA.')) signOut();
-      return;
-    }
-    Alert.alert('Keluar dari akun?', 'Kamu perlu login lagi untuk membuka RAKSARA.', [
-      { text: 'Batal', style: 'cancel' },
-      { text: 'Keluar', style: 'destructive', onPress: signOut },
-    ]);
+  async function handleSignOut() {
+    const ok = await confirmAction({
+      title: 'Keluar dari akun?',
+      message: 'Kamu perlu login lagi untuk membuka RAKSARA.',
+      confirmLabel: 'Keluar',
+    });
+    if (ok) signOut();
   }
 
   const identityLabel = isSiswa ? 'NIS' : 'NIP';

@@ -1,7 +1,7 @@
 // Kelola Kelas — tab "Kelas" guru: daftar kelas, kode kelas, jumlah siswa, dan akses ke anggota.
 // Pemilik: PJ-1 (Annisa).
 import { useCallback, useState } from 'react';
-import { Alert, Pressable, RefreshControl, Share, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { Button, Card, EmptyState, InfoBox, LoadingView, Screen, ScreenHeader } from '../../components';
@@ -9,6 +9,8 @@ import { ROUTES } from '../../navigation/routes';
 import { deleteClass, getTeachingClassesWithCounts } from '../../services/kelas';
 import { colors, fonts, fontSize, radius, spacing } from '../../theme';
 import { toneFor } from '../../theme/tones';
+import { confirmAction } from '../../lib/dialog';
+import { shareText } from '../../lib/share';
 
 // 'AB12CD' → 'AB1 2CD' agar mudah dibacakan ke siswa. Input tetap menerima tanpa spasi.
 function formatCode(code) {
@@ -43,34 +45,24 @@ export default function KelolaKelasScreen({ navigation }) {
 
   async function shareCode(kelas) {
     try {
-      await Share.share({
-        message: `Gabung ke kelas ${kelas.name} (${kelas.subject}) di RAKSARA dengan kode: ${kelas.class_code}`,
-      });
+      await shareText(`Gabung ke kelas ${kelas.name} (${kelas.subject}) di RAKSARA dengan kode: ${kelas.class_code}`);
     } catch (e) {
       setError(e.message);
     }
   }
 
-  function handleDelete(kelas) {
-    Alert.alert(
-      'Hapus kelas?',
-      `Kelas ${kelas.name} beserta materi, tugas, jadwal, pengumuman, dan presensinya akan dihapus permanen.`,
-      [
-        { text: 'Batal', style: 'cancel' },
-        {
-          text: 'Hapus',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await deleteClass(kelas.id);
-              await load();
-            } catch (e) {
-              setError(e.message);
-            }
-          },
-        },
-      ]
-    );
+  async function handleDelete(kelas) {
+    const ok = await confirmAction({
+      title: 'Hapus kelas?',
+      message: `Kelas ${kelas.name} beserta materi, tugas, jadwal, pengumuman, dan presensinya akan dihapus permanen.`,
+    });
+    if (!ok) return;
+    try {
+      await deleteClass(kelas.id);
+      await load();
+    } catch (e) {
+      setError(e.message);
+    }
   }
 
   if (classes === null && !error) return <LoadingView />;

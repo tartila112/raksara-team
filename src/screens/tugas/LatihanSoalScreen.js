@@ -4,7 +4,7 @@
 // Guru membuka layar yang sama sebagai pratinjau (tanpa tombol kumpul).
 // Baris bulatan nomor di atas: lompat ke soal mana saja; bulatan terisi = sudah dijawab.
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -14,6 +14,7 @@ import { ROUTES } from '../../navigation/routes';
 import { getAssignmentDetail, getQuestions, submitLatihan } from '../../services/tugas';
 import { colors, fonts, fontSize, gradients, radius, shadow, spacing } from '../../theme';
 import { playFeedback } from '../../lib/feedback';
+import { confirmAction } from '../../lib/dialog';
 
 function OptionRow({ option, selected, onPress }) {
   return (
@@ -71,10 +72,12 @@ export default function LatihanSoalScreen({ navigation, route }) {
       navigation.addListener('beforeRemove', (event) => {
         if (isPreview || submitted.current || Object.keys(answers).length === 0) return;
         event.preventDefault();
-        Alert.alert('Keluar dari latihan?', 'Jawaban yang sudah kamu pilih belum dikumpulkan dan akan hilang.', [
-          { text: 'Lanjut mengerjakan', style: 'cancel' },
-          { text: 'Keluar', style: 'destructive', onPress: () => navigation.dispatch(event.data.action) },
-        ]);
+        confirmAction({
+          title: 'Keluar dari latihan?',
+          message: 'Jawaban yang sudah kamu pilih belum dikumpulkan dan akan hilang.',
+          confirmLabel: 'Keluar',
+          cancelLabel: 'Lanjut mengerjakan',
+        }).then((ok) => ok && navigation.dispatch(event.data.action));
       }),
     [navigation, answers, isPreview]
   );
@@ -116,10 +119,13 @@ export default function LatihanSoalScreen({ navigation, route }) {
     }
     const unanswered = questions.filter((question) => !answers[question.id]).length;
     if (unanswered) {
-      Alert.alert('Masih ada soal kosong', `${unanswered} soal belum dijawab dan akan dihitung salah. Tetap kumpulkan?`, [
-        { text: 'Periksa lagi', style: 'cancel' },
-        { text: 'Kumpulkan', onPress: submit },
-      ]);
+      confirmAction({
+        title: 'Masih ada soal kosong',
+        message: `${unanswered} soal belum dijawab dan akan dihitung salah. Tetap kumpulkan?`,
+        confirmLabel: 'Kumpulkan',
+        cancelLabel: 'Periksa lagi',
+        destructive: false,
+      }).then((ok) => ok && submit());
     } else {
       submit();
     }

@@ -2,7 +2,7 @@
 // Pemilik: PJ-1 (Annisa).
 // Dibuka dari Kelola Kelas: navigation.navigate(ROUTES.ANGGOTA_KELAS, { classId, className, classCode })
 import { useCallback, useState } from 'react';
-import { Alert, Pressable, RefreshControl, Share, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -10,6 +10,8 @@ import { AppTextInput, Avatar, Card, EmptyState, InfoBox, LoadingView, Screen } 
 import { ROUTES } from '../../navigation/routes';
 import { getClassMembers, removeClassMember } from '../../services/kelas';
 import { colors, fonts, fontSize, gradients, radius, shadow, spacing } from '../../theme';
+import { confirmAction } from '../../lib/dialog';
+import { shareText } from '../../lib/share';
 
 function formatJoinedDate(isoString) {
   return new Date(isoString).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -46,32 +48,25 @@ export default function AnggotaKelasScreen({ navigation, route }) {
 
   async function shareCode() {
     try {
-      await Share.share({ message: `Gabung ke kelas ${className} di RAKSARA dengan kode: ${classCode}` });
+      await shareText(`Gabung ke kelas ${className} di RAKSARA dengan kode: ${classCode}`);
     } catch (e) {
       setError(e.message);
     }
   }
 
-  function handleRemove(student) {
-    Alert.alert(
-      'Keluarkan siswa?',
-      `${student.full_name} akan dikeluarkan dari ${className}. Catatan presensi dan nilainya tetap tersimpan, dan ia bisa bergabung lagi dengan kode kelas.`,
-      [
-        { text: 'Batal', style: 'cancel' },
-        {
-          text: 'Keluarkan',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await removeClassMember(classId, student.id);
-              await load();
-            } catch (e) {
-              setError(e.message);
-            }
-          },
-        },
-      ]
-    );
+  async function handleRemove(student) {
+    const ok = await confirmAction({
+      title: 'Keluarkan siswa?',
+      message: `${student.full_name} akan dikeluarkan dari ${className}. Catatan presensi dan nilainya tetap tersimpan, dan ia bisa bergabung lagi dengan kode kelas.`,
+      confirmLabel: 'Keluarkan',
+    });
+    if (!ok) return;
+    try {
+      await removeClassMember(classId, student.id);
+      await load();
+    } catch (e) {
+      setError(e.message);
+    }
   }
 
   if (!classId) {

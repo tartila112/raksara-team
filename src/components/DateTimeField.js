@@ -1,7 +1,8 @@
 // Input tanggal atau jam dengan pemilih bawaan HP (tanpa mengetik). Pemilik: PJ-1.
 // mode: 'date' | 'time'. value: Date atau null. onChange(Date).
 // Android: dialog bawaan muncul langsung. iOS: lembar bawah berisi roda pilihan + tombol "Pilih".
-import { useState } from 'react';
+// Web: pemilih tanggal/jam bawaan browser.
+import { useRef, useState } from 'react';
 import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { Ionicons } from '@expo/vector-icons';
@@ -19,6 +20,40 @@ export function formatTimeLabel(date) {
   return `${pad(date.getHours())}.${pad(date.getMinutes())}`;
 }
 
+// ---- Web: react-native-web tidak punya pemilih tanggal, jadi memakai <input type="date|time"> browser.
+const WEB_INPUT_STYLE = { position: 'absolute', left: 0, bottom: 0, width: 1, height: 1, opacity: 0, border: 0, padding: 0 };
+
+// Date → '2026-11-26' (date) atau '07:30' (time), zona waktu perangkat.
+function toInputValue(date, mode) {
+  if (mode === 'time') return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+// Nilai <input> → Date. Bagian yang tidak diubah (jam untuk mode date, tanggal untuk mode time)
+// diambil dari nilai sebelumnya, sama seperti pemilih bawaan HP.
+function fromInputValue(text, mode, previous) {
+  if (!text) return null;
+  const date = previous ? new Date(previous) : new Date();
+  if (mode === 'time') {
+    const [hours, minutes] = text.split(':').map(Number);
+    date.setHours(hours, minutes, 0, 0);
+  } else {
+    const [year, month, day] = text.split('-').map(Number);
+    date.setFullYear(year, month - 1, day);
+  }
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function openWebPicker(input) {
+  if (!input) return;
+  try {
+    input.showPicker(); // Chrome, Edge, Firefox, Safari 16+
+  } catch {
+    input.focus();
+    input.click();
+  }
+}
+
 export default function DateTimeField({
   label,
   mode = 'date',
@@ -31,12 +66,17 @@ export default function DateTimeField({
   style,
 }) {
   const insets = useSafeAreaInsets();
+  const webInput = useRef(null);
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(() => value ?? new Date());
   const isTime = mode === 'time';
   const text = value ? (isTime ? formatTimeLabel(value) : formatDateLabel(value)) : null;
 
   function handlePress() {
+    if (Platform.OS === 'web') {
+      openWebPicker(webInput.current);
+      return;
+    }
     if (Platform.OS === 'android') {
       DateTimePickerAndroid.open({
         value: value ?? new Date(),
@@ -82,6 +122,23 @@ export default function DateTimeField({
         </View>
       ) : hint ? (
         <Text style={styles.hint}>{hint}</Text>
+      ) : null}
+
+      {/* Web: <input> HTML tersembunyi, dibuka lewat showPicker() saat kotak di atas ditekan. */}
+      {Platform.OS === 'web' ? (
+        <input
+          ref={webInput}
+          type={mode}
+          value={value ? toInputValue(value, mode) : ''}
+          min={minimumDate && !isTime ? toInputValue(minimumDate, mode) : undefined}
+          onChange={(event) => {
+            const date = fromInputValue(event.target.value, mode, value);
+            if (date) onChange(date);
+          }}
+          tabIndex={-1}
+          aria-hidden
+          style={WEB_INPUT_STYLE}
+        />
       ) : null}
 
       {Platform.OS === 'ios' ? (

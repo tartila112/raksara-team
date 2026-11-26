@@ -4,12 +4,13 @@
 // Kunci jawaban dipilih dengan mengetuk huruf di depan pilihan. Saat mengubah soal,
 // form muncul langsung di posisi soal tersebut (tidak perlu menggulir ke bawah).
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { AppTextInput, Button, Card, EmptyState, InfoBox, LoadingView, Screen } from '../../components';
 import { ROUTES } from '../../navigation/routes';
 import { createQuestion, deleteQuestion, getAssignment, getQuestionsWithAnswers, updateQuestion } from '../../services/tugas';
 import { colors, fonts, fontSize, radius, spacing } from '../../theme';
+import { confirmAction } from '../../lib/dialog';
 import { AssignmentHeaderCard, InfoPills, formatScore } from './TugasParts';
 
 const KEYS = ['A', 'B', 'C', 'D'];
@@ -248,23 +249,19 @@ export default function TambahSoalScreen({ navigation, route }) {
     }
   }
 
-  function confirmDelete(question, number) {
-    Alert.alert('Hapus soal?', `Soal ${number} akan dihapus. Nilai siswa yang sudah mengumpulkan tidak dihitung ulang.`, [
-      { text: 'Batal', style: 'cancel' },
-      {
-        text: 'Hapus',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await deleteQuestion(question.id);
-            if (editingId === question.id) resetForm();
-            await load();
-          } catch (e) {
-            setError(e.message);
-          }
-        },
-      },
-    ]);
+  async function confirmDelete(question, number) {
+    const ok = await confirmAction({
+      title: 'Hapus soal?',
+      message: `Soal ${number} akan dihapus. Nilai siswa yang sudah mengumpulkan tidak dihitung ulang.`,
+    });
+    if (!ok) return;
+    try {
+      await deleteQuestion(question.id);
+      if (editingId === question.id) resetForm();
+      await load();
+    } catch (e) {
+      setError(e.message);
+    }
   }
 
   if (!data) return <LoadingView />;

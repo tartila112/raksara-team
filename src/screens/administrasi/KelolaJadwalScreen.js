@@ -2,7 +2,7 @@
 // Pemilik: PJ-1 (Annisa).
 // Dibuka dari Beranda Guru: navigation.navigate(ROUTES.KELOLA_JADWAL, { classId? })
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -31,6 +31,7 @@ import { getTeachingClasses } from '../../services/kelas';
 import { colors, fonts, fontSize, radius, spacing } from '../../theme';
 import { toneFor } from '../../theme/tones';
 import { playFeedback } from '../../lib/feedback';
+import { confirmAction } from '../../lib/dialog';
 
 const EMPTY_FORM = { day: '', start: null, end: null, room: '' };
 const pad = (number) => String(number).padStart(2, '0');
@@ -182,25 +183,17 @@ export default function KelolaJadwalScreen({ navigation, route }) {
     }
   }
 
-  function handleDelete(schedule) {
+  async function handleDelete(schedule) {
     const label = `${dayName(schedule.day_of_week)} ${formatTime(schedule.start_time)}–${formatTime(schedule.end_time)}`;
-    Alert.alert('Hapus jadwal?', `Jadwal ${label} akan dihapus.`, [
-      { text: 'Batal', style: 'cancel' },
-      {
-        text: 'Hapus',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await deleteSchedule(schedule.id);
-            if (editingId === schedule.id) closeForm();
-            setNotice(null);
-            await loadSchedules(classId);
-          } catch (e) {
-            setError(e.message);
-          }
-        },
-      },
-    ]);
+    if (!(await confirmAction({ title: 'Hapus jadwal?', message: `Jadwal ${label} akan dihapus.` }))) return;
+    try {
+      await deleteSchedule(schedule.id);
+      if (editingId === schedule.id) closeForm();
+      setNotice(null);
+      await loadSchedules(classId);
+    } catch (e) {
+      setError(e.message);
+    }
   }
 
   // ---------------------------------------------------------------------

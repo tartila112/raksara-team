@@ -2,7 +2,7 @@
 // Pemilik: PJ-1 (Annisa).
 // Alur: pilih kelas → daftar pertemuan (+ buat baru) → buka pertemuan → tandai status siswa → Simpan.
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -35,6 +35,7 @@ import { getTeachingClasses } from '../../services/kelas';
 import { colors, fonts, fontSize, gradients, radius, shadow, spacing } from '../../theme';
 import { ATTENDANCE_TONES } from '../../theme/tones';
 import { playFeedback } from '../../lib/feedback';
+import { confirmAction } from '../../lib/dialog';
 
 // Pilih kelas yang sama jika masih ada, jika tidak kelas pertama.
 const keepOrFirst = (data, current) => (data.some((kelas) => kelas.id === current) ? current : data[0]?.id ?? null);
@@ -174,15 +175,17 @@ export default function PresensiScreen({ navigation }) {
       .catch((e) => setError(e.message));
   }
 
-  function closeSession() {
-    if (!dirty) {
-      setActiveSession(null);
-      return;
+  async function closeSession() {
+    if (dirty) {
+      const ok = await confirmAction({
+        title: 'Presensi belum disimpan',
+        message: 'Perubahan status akan hilang jika keluar sekarang.',
+        confirmLabel: 'Keluar',
+        cancelLabel: 'Tetap di sini',
+      });
+      if (!ok) return;
     }
-    Alert.alert('Presensi belum disimpan', 'Perubahan status akan hilang jika keluar sekarang.', [
-      { text: 'Tetap di sini', style: 'cancel' },
-      { text: 'Keluar', style: 'destructive', onPress: () => setActiveSession(null) },
-    ]);
+    setActiveSession(null);
   }
 
   function setStatus(studentId, status) {
@@ -216,27 +219,19 @@ export default function PresensiScreen({ navigation }) {
     }
   }
 
-  function handleDelete() {
-    Alert.alert(
-      'Hapus pertemuan?',
-      `Pertemuan ke-${activeSession.meeting_number} beserta seluruh catatan presensinya akan dihapus.`,
-      [
-        { text: 'Batal', style: 'cancel' },
-        {
-          text: 'Hapus',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await deleteAttendanceSession(activeSession.id);
-              setDirty(false);
-              setActiveSession(null);
-            } catch (e) {
-              setError(e.message);
-            }
-          },
-        },
-      ]
-    );
+  async function handleDelete() {
+    const ok = await confirmAction({
+      title: 'Hapus pertemuan?',
+      message: `Pertemuan ke-${activeSession.meeting_number} beserta seluruh catatan presensinya akan dihapus.`,
+    });
+    if (!ok) return;
+    try {
+      await deleteAttendanceSession(activeSession.id);
+      setDirty(false);
+      setActiveSession(null);
+    } catch (e) {
+      setError(e.message);
+    }
   }
 
   // ---------------------------------------------------------------------

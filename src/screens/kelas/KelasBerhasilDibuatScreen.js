@@ -2,12 +2,13 @@
 // Pemilik: PJ-1.
 // route.params: { kelas } — baris classes hasil createClass().
 import { useState } from 'react';
-import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { Button, InfoBox, Mascot, Screen, StepHeader } from '../../components';
 import { ROUTES } from '../../navigation/routes';
 import { colors, fonts, fontSize, gradients, radius, shadow, spacing } from '../../theme';
+import { shareText } from '../../lib/share';
 
 export default function KelasBerhasilDibuatScreen({ navigation, route }) {
   const { kelas } = route.params;
@@ -17,9 +18,7 @@ export default function KelasBerhasilDibuatScreen({ navigation, route }) {
 
   async function shareCode() {
     try {
-      await Share.share({
-        message: `Gabung ke kelas ${kelas.name} (${kelas.subject}) di RAKSARA dengan kode: ${kelas.class_code}`,
-      });
+      await shareText(`Gabung ke kelas ${kelas.name} (${kelas.subject}) di RAKSARA dengan kode: ${kelas.class_code}`);
     } catch (e) {
       setError(e.message);
     }

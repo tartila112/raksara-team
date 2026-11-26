@@ -1,7 +1,7 @@
 // Kelola Materi (tab guru) — daftar materi per kelas: urutkan, ubah, hapus, dan tambah materi.
 // Pemilik: PJ-2 (tampilan baru: PJ-1).
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Badge, Button, Card, ClassPicker, EmptyState, InfoBox, LoadingView, ProgressBar, Screen } from '../../components';
 import useTeachingClass from '../../hooks/useTeachingClass';
@@ -10,6 +10,7 @@ import { getClassMembers } from '../../services/kelas';
 import { MATERIAL_TYPE_LABELS, deleteMaterial, getCompletionCounts, getMaterials, saveMaterialOrder } from '../../services/materi';
 import { colors, fonts, fontSize, radius, spacing } from '../../theme';
 import { toneFor } from '../../theme/tones';
+import { confirmAction } from '../../lib/dialog';
 import { TYPE_ICONS } from './MateriParts';
 
 function IconButton({ icon, label, onPress, disabled, danger }) {
@@ -96,25 +97,21 @@ export default function KelolaMateriScreen({ navigation }) {
     }
   }
 
-  function confirmDelete(material) {
-    Alert.alert('Hapus materi?', `"${material.title}" dan berkasnya akan dihapus. Tugas yang terkait tetap ada.`, [
-      { text: 'Batal', style: 'cancel' },
-      {
-        text: 'Hapus',
-        style: 'destructive',
-        onPress: async () => {
-          setBusy(true);
-          try {
-            await deleteMaterial(material);
-            await load();
-          } catch (e) {
-            setError(e.message);
-          } finally {
-            setBusy(false);
-          }
-        },
-      },
-    ]);
+  async function confirmDelete(material) {
+    const ok = await confirmAction({
+      title: 'Hapus materi?',
+      message: `"${material.title}" dan berkasnya akan dihapus. Tugas yang terkait tetap ada.`,
+    });
+    if (!ok) return;
+    setBusy(true);
+    try {
+      await deleteMaterial(material);
+      await load();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
+    }
   }
 
   if (loadingClasses) return <LoadingView />;

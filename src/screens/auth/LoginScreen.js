@@ -2,7 +2,7 @@
 // Pemilik: PJ-1.
 // route.params.role: 'siswa' | 'guru' | 'admin' (dari Pilih Peran / Pendaftaran Berhasil).
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import { AppTextInput, Button, Card, Illustration, InfoBox, Screen, SegmentedControl, StepHeader } from '../../components';
@@ -10,6 +10,7 @@ import { useAuth } from '../../context/AuthContext';
 import { ROUTES } from '../../navigation/routes';
 import { signIn, signOut } from '../../services/auth';
 import { colors, fonts, fontSize, radius, spacing } from '../../theme';
+import { notify } from '../../lib/dialog';
 
 // "Ingat saya" menyimpan email/NIS/NIP terakhir supaya terisi otomatis.
 const REMEMBER_KEY = 'raksara:login-identifier';
@@ -141,7 +142,7 @@ export default function LoginScreen({ navigation, route }) {
           <Pressable
             hitSlop={8}
             onPress={() =>
-              Alert.alert('Lupa password', 'Hubungi guru atau admin sekolah untuk mengatur ulang password akunmu.')
+              notify('Lupa password', 'Hubungi guru atau admin sekolah untuk mengatur ulang password akunmu.')
             }
           >
             <Text style={styles.link}>Lupa password?</Text>

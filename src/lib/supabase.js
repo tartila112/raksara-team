@@ -73,6 +73,10 @@ export async function getFileUrl(bucket, pathOrUrl, expiresIn = 3600) {
   if (/^https?:\/\//.test(pathOrUrl)) return pathOrUrl;
 
   const { data, error } = await requireSupabase().storage.from(bucket).createSignedUrl(pathOrUrl, expiresIn);
-  if (error) throw error;
+  if (error) {
+    // Baris di database menunjuk berkas yang tidak ada di Storage (mis. data contoh seed.sql, atau berkasnya terhapus).
+    if (/not found/i.test(error.message)) throw new Error('Berkas tidak ditemukan. Minta pengunggahnya mengunggah ulang berkas ini.');
+    throw error;
+  }
   return data.signedUrl;
 }

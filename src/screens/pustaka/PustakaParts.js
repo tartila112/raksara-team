@@ -1,6 +1,6 @@
 // Potongan tampilan & bantuan yang dipakai berulang di layar Pustaka Materi.
 // Pemilik: PJ-2 (tampilan baru: PJ-1).
-import { Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LIBRARY_TYPE_LABELS } from '../../services/pustaka';
 import { colors, fonts, fontSize, radius, spacing } from '../../theme';
@@ -26,27 +26,8 @@ export function formatPercent(value) {
   return Number(value).toLocaleString('id-ID', { maximumFractionDigits: 1 });
 }
 
-// Alert.alert tidak berfungsi di web (react-native-web), jadi konfirmasi memakai window.confirm di sana.
-// Mengembalikan Promise<boolean>.
-export function confirmAction({ title, message, confirmLabel = 'Hapus', destructive = true }) {
-  if (Platform.OS === 'web') return Promise.resolve(window.confirm(`${title}\n\n${message}`));
-  return new Promise((resolve) => {
-    Alert.alert(
-      title,
-      message,
-      [
-        { text: 'Batal', style: 'cancel', onPress: () => resolve(false) },
-        { text: confirmLabel, style: destructive ? 'destructive' : 'default', onPress: () => resolve(true) },
-      ],
-      { cancelable: true, onDismiss: () => resolve(false) }
-    );
-  });
-}
-
-export function notify(title, message) {
-  if (Platform.OS === 'web') window.alert(`${title}\n\n${message}`);
-  else Alert.alert(title, message);
-}
+// Dialog yang berfungsi juga di web; dipindah ke src/lib/dialog.js supaya dipakai semua modul.
+export { confirmAction, notify } from '../../lib/dialog';
 
 // Tombol ikon bulat kecil (naik/turun/ubah/hapus) di kartu kelola.
 export function IconButton({ icon, label, onPress, disabled, danger }) {

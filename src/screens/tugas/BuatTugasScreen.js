@@ -4,7 +4,7 @@
 // Latihan baru langsung lanjut ke Tambah Soal.
 // Tenggat dipilih lewat pemilih tanggal & jam bawaan HP (tidak perlu mengetik format tanggal).
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -26,6 +26,7 @@ import { getMaterials } from '../../services/materi';
 import { createAssignment, fileNameFromPath, getAssignment, updateAssignment, uploadAttachment } from '../../services/tugas';
 import { colors, fonts, fontSize, gradients, radius, spacing } from '../../theme';
 import { playFeedback } from '../../lib/feedback';
+import { notify } from '../../lib/dialog';
 
 const NO_MATERIAL = 'Tidak dikaitkan ke materi';
 
@@ -198,7 +199,7 @@ export default function BuatTugasScreen({ navigation, route }) {
           attachment_url: attachmentUrl,
         });
         playFeedback('simpan');
-        Alert.alert('Tersimpan', 'Perubahan tugas sudah disimpan.');
+        notify('Tersimpan', 'Perubahan tugas sudah disimpan.');
         navigation.goBack();
         return;
       }
@@ -208,7 +209,7 @@ export default function BuatTugasScreen({ navigation, route }) {
       if (type === 'latihan') {
         navigation.replace(ROUTES.TAMBAH_SOAL, { assignmentId: created.id });
       } else {
-        Alert.alert('Tugas dibuat', 'Siswa di kelas ini sudah bisa melihat dan mengumpulkan tugas.');
+        notify('Tugas dibuat', 'Siswa di kelas ini sudah bisa melihat dan mengumpulkan tugas.');
         navigation.goBack();
       }
     } catch (e) {

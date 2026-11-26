@@ -2,7 +2,7 @@
 // Pemilik: PJ-2 (tampilan baru: PJ-1).
 // route.params: { assignmentId }
 import { useCallback, useState } from 'react';
-import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -10,6 +10,7 @@ import { Avatar, Badge, Button, Card, EmptyState, InfoBox, LoadingView, Screen, 
 import { ROUTES } from '../../navigation/routes';
 import { deleteAssignment, getAssignmentDetail, getSubmissionList } from '../../services/tugas';
 import { colors, fonts, fontSize, gradients, radius, spacing } from '../../theme';
+import { confirmAction } from '../../lib/dialog';
 import { AssignmentHeaderCard, InfoPills, formatScore, formatShortDateTime } from './TugasParts';
 
 const FILTERS = [
@@ -97,22 +98,18 @@ export default function DaftarPengumpulanScreen({ navigation, route }) {
     setRefreshing(false);
   }
 
-  function confirmDelete() {
-    Alert.alert('Hapus tugas?', 'Tugas, soal, dan semua pengumpulan serta nilai siswa untuk tugas ini akan terhapus.', [
-      { text: 'Batal', style: 'cancel' },
-      {
-        text: 'Hapus',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await deleteAssignment(assignmentId);
-            navigation.goBack();
-          } catch (e) {
-            setError(e.message);
-          }
-        },
-      },
-    ]);
+  async function confirmDelete() {
+    const ok = await confirmAction({
+      title: 'Hapus tugas?',
+      message: 'Tugas, soal, dan semua pengumpulan serta nilai siswa untuk tugas ini akan terhapus.',
+    });
+    if (!ok) return;
+    try {
+      await deleteAssignment(assignmentId);
+      navigation.goBack();
+    } catch (e) {
+      setError(e.message);
+    }
   }
 
   if (!data && !error) return <LoadingView />;

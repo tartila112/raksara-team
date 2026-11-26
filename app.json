@@ -36,7 +36,8 @@
           "backgroundColor": "#F8F5FF"
         }
       ],
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      "expo-asset"
     ]
   }
 }

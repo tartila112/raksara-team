@@ -2,7 +2,7 @@
 // Pemilik: PJ-1 (Annisa).
 // route.params: { classId? }
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
@@ -16,9 +16,24 @@ import { colors, fonts, fontSize, radius, spacing } from '../../theme';
 import { ATTENDANCE_TONES } from '../../theme/tones';
 
 // Tulis CSV ke folder cache HP lalu buka lembar berbagi (WA, Drive, Email, Simpan ke File, ...).
+// Di web (expo-file-system & expo-sharing tidak tersedia), berkas langsung diunduh browser.
 async function shareCsvFile(kelas, csv) {
   const safeName = kelas.name.replace(/[^\w-]+/g, '_');
-  const file = new File(Paths.cache, `rekap-${safeName}-${todayDateString()}.csv`);
+  const fileName = `rekap-${safeName}-${todayDateString()}.csv`;
+
+  if (Platform.OS === 'web') {
+    const url = URL.createObjectURL(new Blob([`﻿${csv}`], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return;
+  }
+
+  const file = new File(Paths.cache, fileName);
   if (file.exists) file.delete();
   file.create();
   // \uFEFF (BOM) agar Excel membaca huruf non-ASCII dengan benar.
